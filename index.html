@@ -4943,7 +4943,7 @@ function moveBody(b,dt){
  nz=Math.max(-half,Math.min(half,nz));
  hb=overlap(b.x,b.y,nz,BR,BH);
  if(hb){if(b.onGround&&hb.y1-b.y<=.62&&!overlap(b.x,hb.y1+.02,nz,BR,BH)){b.z=nz;b.y=hb.y1+.02;}else{b.vz=0;b.hit=1;}}else b.z=nz;
- b.vy-=24*dt*(MUT.lowgrav?.38:1);if(b.vy<-40)b.vy=-40;
+ b.vy-=24*dt*(MUT.lowgrav?.38:1);if(b.vy<-40)b.vy=-40;if(b.vy>22)b.vy=22;
  let ny=b.y+b.vy*dt;b.onGround=false;
  hb=overlap(b.x,ny,b.z,BR,BH);
  if(hb){if(b.vy<0){ny=hb.y1;b.onGround=true;}else{ny=hb.y0-BH-.01;}b.vy=0;}
@@ -5623,7 +5623,7 @@ function radial(x,y,z,r,dmg,att,wname){if(MUT.bigboom)r*=1.6;buildBlast(x,y,z,r,
   let k=1-d/r;let a=dmg*k;if(e===att)a*=.5;if(!los(x,y+.3,z,e.x,e.y+1,e.z)&&d>1.2)a*=.4;
   if(a>1)damage(e,a,att,false,wname);
   if(e.isPlayer){shake=Math.max(shake,.4*k);}
-  const dx=e.x-x,dz=e.z-z,dd=Math.hypot(dx,dz)||1;e.vx+=dx/dd*8*k;e.vz+=dz/dd*8*k;e.vy+=6*k;}
+  const dx=e.x-x,dz=e.z-z,dd=Math.hypot(dx,dz)||1;if(e.isDino){continue;}e.vx+=dx/dd*8*k;e.vz+=dz/dd*8*k;e.vy=Math.min(e.vy+6*k,11);}
 }
 // ----- shooting -----
 function rayEnt(ox,oy,oz,dx,dy,dz,max,who){

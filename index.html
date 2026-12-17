@@ -6675,13 +6675,7 @@ function killAllBots(){
  for(const e of ents.slice()){if(e.isPlayer||!e.alive||e.sentry||e.hider)continue;e.inv=0;damage(e,99999,P,false,'Kill All');n++;}
  say(n?'Killed '+n+' bots':'No bots left',1.6);
 }
-(function(){
- const b=document.createElement('div');b.id='killbots';b.textContent='KILL ALL BOTS (P)';
- b.style.cssText='position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(150,20,20,.75);padding:6px 12px;border-radius:8px;cursor:pointer;display:none;user-select:none';
- b.onclick=killAllBots;document.body.appendChild(b);
- setInterval(()=>{b.style.display=(running&&P&&MODE&&!MODE.over&&!['hide'].includes(MODE.id))?'block':'none';},400);
- addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&running&&!paused&&(!e.target||e.target.tagName!=='INPUT'))killAllBots();});
-})();
+// (on-screen button and P key removed at Irfan's request; Kill all bots stays in the pause menu)
 
 'use strict';
 // ===== Game modes =====

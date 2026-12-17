@@ -7280,10 +7280,9 @@ function showSettings(){
  document.getElementById('back').onclick=()=>{if(running)showPause();else showMain();};
 }
 function showPause(){
- UI.show('<div class="panel center"><h1 style="font-size:34px">PAUSED</h1><div><div class="btn big" id="res">RESUME</div></div><div><div class="btn" id="set">Settings</div><div class="btn" id="kab">Kill all bots</div><div class="btn" id="rst">Restart match</div><div class="btn" id="quit">Quit to menu</div></div></div>',true);
+ UI.show('<div class="panel center"><h1 style="font-size:34px">PAUSED</h1><div><div class="btn big" id="res">RESUME</div></div><div><div class="btn" id="set">Settings</div><div class="btn" id="rst">Restart match</div><div class="btn" id="quit">Quit to menu</div></div></div>',true);
  document.getElementById('res').onclick=resumeGame;
  document.getElementById('set').onclick=showSettings;
- document.getElementById('kab').onclick=()=>{resumeGame();killAllBots();};
  document.getElementById('rst').onclick=()=>startMatch(lastOpts.modeId,lastOpts.mapId,lastOpts.opts);
  document.getElementById('quit').onclick=quitToMenu;
 }

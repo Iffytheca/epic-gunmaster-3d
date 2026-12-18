@@ -4841,14 +4841,15 @@ let REXTEX=null;
 function attachRex(g){
  try{const ld=new THREE.GLTFLoader();const bin=Uint8Array.from(atob(REXB64),c=>c.charCodeAt(0)).buffer;
   if(!REXTEX){REXTEX=new THREE.TextureLoader().load(REXCOL);REXTEX.flipY=false;REXTEX.encoding=THREE.sRGBEncoding;}
-  ld.parse(bin,'',gl=>{const m=gl.scene;const mt=new THREE.MeshStandardMaterial({map:REXTEX,roughness:.8,metalness:0});
+  ld.parse(bin,'',gl=>{const m=gl.scene;const mt=new THREE.MeshStandardMaterial({map:REXTEX,roughness:.8,metalness:0,emissive:0xffffff,emissiveMap:REXTEX,emissiveIntensity:.28});
    m.traverse(o=>{if(o.isMesh){o.material=mt;o.frustumCulled=false;o.castShadow=true;}});
    const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3());const s=2.3/Math.max(sz.y,.01);m.scale.setScalar(s);
+   {const b2=new THREE.Box3().setFromObject(m),c=b2.getCenter(new THREE.Vector3());m.position.x-=c.x;m.position.z-=c.z;}
    const h=new THREE.Group();h.add(m);h.rotation.y=REXROT;g.add(h);g.userData.rexRoot=h;
    if(gl.animations[0]){const mx=new THREE.AnimationMixer(m);const act=mx.clipAction(gl.animations[0]);act.play();g.userData.mixer=mx;g.userData.act=act;}
   },e=>console.warn('rex',e));}catch(e){console.warn(e);}
 }
-let REXROT=Math.PI/2;
+let REXROT=Math.PI;
 
 'use strict';
 // ===== World: collision grid + map generators =====
@@ -5675,6 +5676,7 @@ function damage(v,amt,att,head,wname){
  if(v.isDino)amt*=.4;
  if(att&&att.pu&&att.pu.k==='dmg')amt*=1.8;if(MUT.instakill)amt*=5;if(MUT.glass)amt*=2;if(att&&att.isPlayer&&PU.k==='dmg')amt*=2;if(att&&att.rg&&att!==v){amt*=att.rg.dmg;if(att.rg.crit&&Math.random()<att.rg.crit)amt*=2;}if(MUT.headonly&&!head&&att&&att.isPlayer)amt*=.25;
  if(v.armor>0){const ab=Math.min(v.armor,amt*.5);v.armor-=ab;amt-=ab;}
+ if(!v.isPlayer&&amt>2&&att&&v.cd!==undefined)v.cd=Math.max(v.cd,.18+Math.random()*.2);
  v.hp-=amt;if(att&&att.rg&&att.rg.vamp&&att!==v)att.hp=Math.min(att.maxhp,att.hp+amt*att.rg.vamp);
  if(v.isPlayer){AU.hurt();dmgFlash=Math.min(.6,dmgFlash+.25);shake=Math.max(shake,.15);}
  else if(att&&att.isPlayer){hitMark(head);AU.hit();}
@@ -5709,11 +5711,11 @@ function radial(x,y,z,r,dmg,att,wname){if(MUT.bigboom)r*=1.6;buildBlast(x,y,z,r,
 function rayEnt(ox,oy,oz,dx,dy,dz,max,who){
  let best=null,bt=max,bh=false;
  for(const e of ents){if(!e.alive||e===who)continue;
-  const hk=e.hb||1;const x0=e.x-.38*hk,x1=e.x+.38*hk,y0=e.y,y1=e.y+1.8*hk,z0=e.z-.38*hk,z1=e.z+.38*hk;
+  const hk=e.hb||1;const cv=e.cvis||1;const x0=e.x-.38*hk,x1=e.x+.38*hk,y0=e.y,y1=e.y+1.8*hk*cv,z0=e.z-.38*hk,z1=e.z+.38*hk;
   let t0=0,t1=bt;
   const o=[ox,oy,oz],d=[dx,dy,dz],mn=[x0,y0,z0],mx=[x1,y1,z1];let ok=true;
   for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-8){if(o[i]<mn[i]||o[i]>mx[i]){ok=false;break;}}else{let a=(mn[i]-o[i])/d[i],b=(mx[i]-o[i])/d[i];if(a>b){const q=a;a=b;b=q;}if(a>t0)t0=a;if(b<t1)t1=b;if(t0>t1){ok=false;break;}}}
-  if(ok&&t0<bt){bt=t0;best=e;bh=(oy+dy*t0)>e.y+1.42*hk;}
+  if(ok&&t0<bt){bt=t0;best=e;bh=(oy+dy*t0)>e.y+1.42*hk*cv;}
  }
  return best?{e:best,t:bt,head:bh}:null;
 }
@@ -5893,7 +5895,7 @@ function updateBot(b,dt){
  if(b.hit&&b.onGround&&want){b.vy=8.4;}b.hit=0;
  const l=Math.hypot(mx,mz);if(l>0){mx/=l;mz/=l;}
  if(b.onGround&&!b.hopT){b.chain=Math.max(0,(b.chain||0)-dt*.8);}
- const tv=want&&!b.sentry?speed*(w.g.spd||1)*(1+(b.chain||0)*.06)*(b.ads?.75:1)*(b.slowT>0?.35:1):0;
+ const tv=want&&!b.sentry?speed*(w.g.spd||1)*(1+(b.chain||0)*.06)*(b.ads?.75:1)*(b.slowT>0?.35:1)*(b.slideT>0?1.7:b.crouchT>0?.55:1):0;
  b.vx+=(mx*tv-b.vx)*Math.min(1,dt*9);b.vz+=(mz*tv-b.vz)*Math.min(1,dt*9);
  moveBody(b,dt);
  animEnt(b,dt);
@@ -5901,6 +5903,7 @@ function updateBot(b,dt){
 function animEnt(e,dt){
  if(!e.mesh)return;const m=e.mesh;
  if(MODE&&MODE.id==='dino100'&&!e.isDino&&camera){const dd=Math.hypot(e.x-camera.position.x,e.z-camera.position.z);if(dd>75){m.visible=false;m.position.set(e.x,e.y,e.z);return;}else if(e.alive)m.visible=true;}m.position.set(e.x,e.y,e.z);m.rotation.y=e.yaw;
+ if(!e.isPlayer){if(e.cvis===undefined)e.cvis=1;e.cvis+=(((e.crouchT>0||e.slideT>0)&&e.alive?(e.slideT>0?.62:.74):1)-e.cvis)*Math.min(1,dt*10);if(!m.userData.sy0)m.userData.sy0=m.scale.x||1;m.scale.y=m.userData.sy0*e.cvis;}
  const sp=Math.hypot(e.vx,e.vz);e.anim+=sp*dt*2.2;const u=m.userData,s=Math.sin(e.anim)*Math.min(1,sp/3)*.8;
  u.legL.rotation.x=s;u.legR.rotation.x=-s;if(e.aq){u.armR.quaternion.copy(e.aq.R);u.armL.quaternion.copy(e.aq.L);if(e.swing>0){u.armR.rotateX(-.9);}}else{u.armL.rotation.x=-1.2;u.armR.rotation.x=-1.4;}
  if(u.mixer){u.act.timeScale=sp>.4?Math.min(2,sp/3):0;u.mixer.update(dt);}
@@ -6826,7 +6829,17 @@ function botBuild(b,id){
 }
 function botHuman(b,dt){
  if(b.isDino||b.team<=0||b.hider||b.sentry||!MODE||MODE.over||BUILDOFF.includes(MODE.id))return;
- const a=b.ai;b.hT=(b.hT||0)-dt;if(b.hT>0)return;b.hT=.5+Math.random()*.4;
+ const a=b.ai;
+ if(b.crouchT>0)b.crouchT-=dt;if(b.slideT>0)b.slideT-=dt;if(b.slideCd>0)b.slideCd-=dt;
+ b.hT=(b.hT||0)-dt;if(b.hT>0)return;b.hT=.3+Math.random()*.25;
+ const tdist=a.tgt&&a.tgt.alive?Math.hypot(a.tgt.x-b.x,a.tgt.z-b.z):999;const sp=Math.hypot(b.vx,b.vz);
+ // slide into a fight: sprinting bot meets an enemy at mid range
+ if(a.vis&&tdist<14&&tdist>5&&sp>4&&b.onGround&&!(b.slideCd>0)&&Math.random()<.35){b.slideT=.55;b.slideCd=8+Math.random()*6;b.crouchT=.9;}
+ // crouch to shoot at range, or while reloading in the open
+ else if(a.vis&&((tdist>16&&Math.random()<.5)||(b.rel>0&&Math.random()<.6))){b.crouchT=1.1+Math.random();}
+ // shoulder peek: known enemy but no line of sight, step sideways then back
+ if(a.tgt&&!a.vis&&a.lost>.5&&a.lost<4&&(b.pers==='camper'||b.id%3===0||b.role===1)){const dx=a.tgt.x-b.x,dz=a.tgt.z-b.z,l=Math.hypot(dx,dz)||1;b.peek=(b.peek||1)*-1;a.goal={x:b.x+(-dz/l)*3.2*b.peek,z:b.z+(dx/l)*3.2*b.peek};a.goalT=.7;b.crouchT=Math.max(b.crouchT||0,.5);}
+
  // tilt: after several deaths in a row without a kill, aim gets worse; a kill calms them down
  const dr=b.deaths-(b.kills*1.2);if(dr>=3&&!b.tilt){b.tilt=1;b.acc*=.8;if(Math.random()<.5)botSay&&botSay(b,'tilt');}
  if(b.tilt&&dr<1){b.tilt=0;b.acc/=.8;}

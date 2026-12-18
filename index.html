@@ -6579,6 +6579,7 @@ const CHL={
  died:['nt','wtf','how','ouch','lag','ok that was lucky','nice shot','bruh'],
  end:['gg','gg wp','good game','well played'],
  hurt:['need help','low hp','im hurt','cover me'],
+ trap:['careful, a trap','mine over there','trap ahead','i see a trap'],
  spot:['enemy spotted','contact','they are here','i see someone']
 };
 function botSay(b,kind,extra){
@@ -6826,7 +6827,7 @@ function botBuild(b,id){
  if(!solid&&overlap(x,gy+.05,z,.6,.5))return false;
  b.cash-=it.c;
  const mesh=bldMesh(it,w,h,dd);mesh.position.set(x,gy,z);(W.group||scene).add(mesh);
- const o={type:id,x,z,y:gy,team:b.team,owner:b,mesh,hp:id==='wall'?200:80,t:id==='glue'?45:id==='spike'?60:0,use:id==='spike'?14:1};
+ const o={type:id,x,z,y:gy,team:b.team,owner:b,mesh,hp:id==='wall'?200:80,t:id==='glue'?45:id==='spike'?60:id==='medic'?60:0,use:id==='spike'?14:1};
  if(solid){o.box={x0:x-w/2,x1:x+w/2,y0:gy,y1:gy+h,z0:z-dd/2,z1:z+dd/2};addSolid(o.box);NAV.ref=null;}
  BLD.list.push(o);return true;
 }
@@ -6846,8 +6847,8 @@ function botHuman(b,dt){
  // tilt: after several deaths in a row without a kill, aim gets worse; a kill calms them down
  const dr=b.deaths-(b.kills*1.2);if(dr>=3&&!b.tilt){b.tilt=1;b.acc*=.8;if(Math.random()<.5)botSay&&botSay(b,'tilt');}
  if(b.tilt&&dr<1){b.tilt=0;b.acc/=.8;}
- // heal at a friendly medic station
- if(b.hp<b.maxhp*.55&&!a.vis){const m=BLD.list.find(s=>s.type==='medic'&&!s.dead&&s.team===b.team&&Math.hypot(s.x-b.x,s.z-b.z)<35);if(m){a.goal={x:m.x+(Math.random()-.5)*2,z:m.z+(Math.random()-.5)*2};a.goalT=3;}}
+ // heal at a friendly medic station: walk in, stay until mostly healed
+ botMedic(b,a);botTraps(b,a);
  // switch to melee when an enemy is very close and the gun is dry
  const w=curW(b);if(a.tgt&&a.tgt.alive&&a.vis&&w&&w.g.cat!=='melee'&&w.ammo<=0&&w.res<=0&&Math.hypot(a.tgt.x-b.x,a.tgt.z-b.z)<4){const mi=b.w.findIndex(q=>q.g.cat==='melee');if(mi>=0&&b.cur!==mi)equipSlot(b,mi);}
  botStreaks(b);botQuirks(b,a);
@@ -6866,6 +6867,29 @@ function botQuirks(b,a){
  if((b.streak||0)===3&&!b.cheer){b.cheer=1;botSay(b,'kill');botEmote(b,Math.random()<.5?5:3);}
  else if(!a.tgt&&Math.random()<.02)botEmote(b,[0,1,3,4][(Math.random()*4)|0]);
  else if(b.hp<b.maxhp*.3&&Math.random()<.04)botEmote(b,6);if(!b.streak)b.cheer=0;
+}
+
+function botMedic(b,a){
+ const near=r=>BLD.list.find(q=>q.type==='medic'&&!q.dead&&q.team===b.team&&Math.hypot(q.x-b.x,q.z-b.z)<r);
+ if(b.medSt){
+  const m=b.medSt;if(m.dead||b.hp>=b.maxhp*.92||(a.vis&&b.hp>b.maxhp*.4)){if(b.order&&b.order.tmp)b.order=b.ordSave||null;b.ordSave=null;b.medSt=null;return;}
+  a.goal={x:m.x,z:m.z};a.goalT=3;if(!b.order||!b.order.tmp){b.ordSave=b.order;b.order={k:'hold',tmp:1};}
+  if(!b.medSay&&Math.hypot(m.x-b.x,m.z-b.z)<4){b.medSay=1;if(Math.random()<.4)botSay(b,'hurt');}return;}
+ b.medSay=0;
+ if(b.hp<b.maxhp*.6&&!a.vis){const m=near(45);if(m){b.medSt=m;return;}
+  if(b.cash>=50&&Math.random()<.3)botBuild(b,'medic');}
+}
+// bots may notice enemy traps: some shoot mines, some jump spikes, some step around glue; others walk right in
+function botTraps(b,a){
+ for(const o of BLD.list){if(o.dead||o.team===b.team||!(o.type==='mine'||o.type==='spike'||o.type==='glue'))continue;
+  const d=Math.hypot(o.x-b.x,o.z-b.z);if(d>11)continue;
+  o.sn=o.sn||new Set();
+  if(!o.sn.has(b)){o.sn.add(b);o.nb=o.nb||new Map();o.nb.set(b,Math.random()<(b.pers==='camper'?.75:.5));if(o.nb.get(b)&&Math.random()<.5)botSay(b,'trap');}
+  if(!o.nb||!o.nb.get(b))continue;
+  if(o.type==='mine'&&d>4.8&&d<10){explosion(o.x,o.y+.5,o.z,3);radial(o.x,o.y+.5,o.z,4.2,95,o.owner,'Mine');buildDestroy(o);return;}
+  if(o.type==='spike'&&d<4&&b.onGround){b.vy=8.2;}
+  if(o.type!=='spike'&&d<4.5){const dx=b.x-o.x,dz=b.z-o.z,l=Math.hypot(dx,dz)||1;a.goal={x:o.x+(-dz/l)*4+dx/l*2,z:o.z+(dx/l)*4+dz/l*2};a.goalT=2;}
+ }
 }
 
 // ===== Gun upgrades (Y), killstreak rewards (T), player crouch and slide (C) =====

@@ -5834,7 +5834,7 @@ function updateBot(b,dt){
  if(b.cd>0)b.cd-=dt;if(b.rel>0){b.rel-=dt;if(b.rel<=0){const ww=curW(b);const need=ww.g.mag-ww.ammo,take=Math.min(need,ww.res);ww.ammo+=take;ww.res-=take;}}
  if(b.inv>0)b.inv-=dt;if(b.blind>0)b.blind-=dt;
  if(b.veh)return;
- botSkills(b,dt);botBrain(b,dt);
+ botSkills(b,dt);botBrain(b,dt);botHuman(b,dt);
  // pick weapon if empty
  if(w.g.cat!=='melee'&&w.ammo<=0&&w.res<=0&&b.rel<=0){const alt=b.w.findIndex((x,i)=>i!==b.cur&&(x.ammo>0||x.res>0||x.g.cat==='melee'));if(alt>=0)equipSlot(b,alt);}
  a.thinkT-=dt;
@@ -6568,6 +6568,7 @@ function sunTick(dt){
 // ===== Bots talk like players: gg, taunts, callouts (local lines, no network) =====
 const CH={t:3,start:false};
 const CHL={
+ tilt:['ok this is rigged','my aim is cooked','lag','one more round and i am good'],
  start:['glhf','good luck','lets go','gl hf all'],
  kill:['ez','nice try','lol','sit down','too easy','got you','mine'],
  died:['nt','wtf','how','ouch','lag','ok that was lucky','nice shot','bruh'],
@@ -6660,6 +6661,7 @@ function buildReset(){
 }
 function cashAdd(n){if(!P)return;P.cash=(P.cash||0)+n;}
 function cashKill(att,v,head){
+ if(att&&!att.isPlayer&&att!==v&&att.team>0){att.cash=Math.min(150,(att.cash||0)+10);return;}
  if(!att||!att.isPlayer||att===v)return;
  let n=10+(head?5:0);if(v.isBoss||v.isDino)n=80;else if(v.isBob)n=40;if(att.rg)n=Math.round(n*att.rg.cashx);
  cashAdd(n);
@@ -6802,6 +6804,42 @@ function extrasTick(dt){
  }
 }
 function extrasReset(){EXT.fires.forEach(f=>scene.remove(f.g));EXT.fires=[];EXT.strikes.forEach(s=>scene.remove(s.beam));EXT.strikes=[];if(EXT.drop){scene.remove(EXT.drop.g);EXT.drop=null;}EXT.dropT=40;}
+
+// ===== More human bots: build, heal stations, melee swap, tilt, varied gadgets =====
+function botGadgetPick(){const r=Math.random();return r<.35?'frag':r<.5?'smoke':r<.68?'molotov':r<.8?'flash':r<.9?'c4':'claymore';}
+function botBuild(b,id){
+ const it=BUILD_ITEMS.find(x=>x.id===id);if(!it||(b.cash||0)<it.c)return false;
+ const a=b.ai,tx=a.tgt?a.tgt.x-b.x:-Math.sin(b.yaw),tz=a.tgt?a.tgt.z-b.z:-Math.cos(b.yaw);const l=Math.hypot(tx,tz)||1;
+ const d=id==='mine'||id==='spike'||id==='glue'?5+Math.random()*4:2.8;
+ let x=Math.round((b.x+tx/l*d)*2)/2,z=Math.round((b.z+tz/l*d)*2)/2;if(Math.abs(x)>W.half-3||Math.abs(z)>W.half-3)return false;
+ const gy=W.gh?W.gh(x,z):W.floor;const alongX=Math.abs(tz/l)>=.707;
+ let w=1.2,h=.2,dd=1.2;
+ if(id==='wall'){w=alongX?4:.6;dd=alongX?.6:4;h=2.4;}else if(id==='bags'){w=alongX?2.6:.9;dd=alongX?.9:2.6;h=1.1;}else if(id==='spike'||id==='glue'){w=dd=2.4;h=.12;}
+ const solid=id==='wall'||id==='bags';
+ if(solid&&overlap(x,gy+.05,z,Math.max(w,dd)/2,1.2))return false;
+ if(!solid&&overlap(x,gy+.05,z,.6,.5))return false;
+ b.cash-=it.c;
+ const mesh=bldMesh(it,w,h,dd);mesh.position.set(x,gy,z);(W.group||scene).add(mesh);
+ const o={type:id,x,z,y:gy,team:b.team,owner:b,mesh,hp:id==='wall'?200:80,t:id==='glue'?45:id==='spike'?60:0,use:id==='spike'?14:1};
+ if(solid){o.box={x0:x-w/2,x1:x+w/2,y0:gy,y1:gy+h,z0:z-dd/2,z1:z+dd/2};addSolid(o.box);NAV.ref=null;}
+ BLD.list.push(o);return true;
+}
+function botHuman(b,dt){
+ if(b.isDino||b.team<=0||b.hider||b.sentry||!MODE||MODE.over||BUILDOFF.includes(MODE.id))return;
+ const a=b.ai;b.hT=(b.hT||0)-dt;if(b.hT>0)return;b.hT=.5+Math.random()*.4;
+ // tilt: after several deaths in a row without a kill, aim gets worse; a kill calms them down
+ const dr=b.deaths-(b.kills*1.2);if(dr>=3&&!b.tilt){b.tilt=1;b.acc*=.8;if(Math.random()<.5)botSay&&botSay(b,'tilt');}
+ if(b.tilt&&dr<1){b.tilt=0;b.acc/=.8;}
+ // heal at a friendly medic station
+ if(b.hp<b.maxhp*.55&&!a.vis){const m=BLD.list.find(s=>s.type==='medic'&&!s.dead&&s.team===b.team&&Math.hypot(s.x-b.x,s.z-b.z)<35);if(m){a.goal={x:m.x+(Math.random()-.5)*2,z:m.z+(Math.random()-.5)*2};a.goalT=3;}}
+ // switch to melee when an enemy is very close and the gun is dry
+ const w=curW(b);if(a.tgt&&a.tgt.alive&&a.vis&&w&&w.g.cat!=='melee'&&w.ammo<=0&&w.res<=0&&Math.hypot(a.tgt.x-b.x,a.tgt.z-b.z)<4){const mi=b.w.findIndex(q=>q.g.cat==='melee');if(mi>=0&&b.cur!==mi)equipSlot(b,mi);}
+ // spend money on cover and traps
+ if(b.cash>=12){
+  if(a.vis&&a.tgt&&b.hp<b.maxhp*.7&&Math.random()<.35)botBuild(b,b.cash>=20?'wall':'bags');
+  else if(!a.vis&&Math.random()<.06)botBuild(b,['mine','spike','glue','bags'][(Math.random()*4)|0]);
+ }
+}
 
 'use strict';
 // ===== Game modes =====
@@ -7097,7 +7135,7 @@ function defuse(){const B=MODE.bomb;if(!B||!B.planted)return;B.planted=false;MOD
 function fmt(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+('0'+t%60).slice(-2);}
 function setupBot(b,diff,wave){
  const D=DIFFS[diff];b.acc=D.acc;b.react=D.react*(0.8+Math.random()*.5);b.diffDmg=D.dmg;b.maxhp=D.hp+(wave?wave*3:0);b.hp=b.maxhp;
- const g=botGuns(diff+(wave?Math.min(2,wave/4):0));b.w=[mkWeapon(g[0]),mkWeapon(g[1]),mkWeapon(g[2])];b.cur=0;setGunMesh(b);b.role=Math.random()<.4?1:0;b.med=1;b.gad={id:Math.random()<.7?'frag':'smoke',n:2};b.pers=['rusher','hopper','camper','normal','hopper'][Math.floor(Math.random()*5)];b.chain=0;
+ const g=botGuns(diff+(wave?Math.min(2,wave/4):0));b.w=[mkWeapon(g[0]),mkWeapon(g[1]),mkWeapon(g[2])];b.cur=0;setGunMesh(b);b.role=Math.random()<.4?1:0;b.med=1;b.gad={id:botGadgetPick(),n:2};b.cash=0;b.pers=['rusher','hopper','camper','normal','hopper'][Math.floor(Math.random()*5)];b.chain=0;
 }
 
 // ===== Campaign missions + boss fights =====

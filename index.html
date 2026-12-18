@@ -7052,6 +7052,23 @@ function botAdapt(b){
  if(a<.2)adaptLevel.said=0;
 }
 
+// ===== Veteran badge: win every mode back to back, never dying =====
+const VETX=['sandbox','mission'];
+function vetModes(){return MODES.map(m=>m.id).filter(id=>!VETX.includes(id));}
+BADGES.push({id:'b_veteran',n:'Veteran',d:'Win every mode in one run without dying once (a death, a loss, or quitting a match resets the run)',s:'vetRun',g:vetModes().length});
+function vetState(){if(!SAVE.vet)SAVE.vet={done:[],pend:null};return SAVE.vet;}
+function vetSync(){const v=vetState();if(!SAVE.stats)SAVE.stats={};SAVE.stats.vetRun=v.done.length;badgeCheck();}
+function vetStart(modeId){
+ const v=vetState();if(v.pend&&v.done.length){v.done=[];addFeed('Veteran run ended: you left a match');}
+ v.pend=vetModes().includes(modeId)?modeId:null;vetSync();
+}
+function vetEnd(win){
+ const v=vetState();if(!v.pend||!MODE)return;const id=v.pend;v.pend=null;
+ if(win&&P&&!P.deaths){if(!v.done.includes(id))v.done.push(id);addFeed('Veteran run: '+v.done.length+' / '+vetModes().length+' modes');}
+ else if(v.done.length){v.done=[];addFeed('Veteran run reset'+(win?': you died':': match lost'));}
+ vetSync();
+}
+
 'use strict';
 // ===== Game modes =====
 let MODE=null,msgT=0,msgTxt='',flashT=0;
@@ -7082,7 +7099,7 @@ function aliveCount(team){return ents.filter(e=>e.alive&&e.team===team).length;}
 function teamName(t){return t===1?'BLUE':t===2?'RED':'';}
 function randSite(){return W.sites[Math.floor(Math.random()*W.sites.length)];}
 function endMatch(win,text){
- if(MODE.over)return;MODE.over=true;MODE.win=win;MODE.endText=text;cashWin(win);botChatEnd();emoteAll(win);AU.smp(win?'hg_win':'hg_lose',.7);
+ if(MODE.over)return;MODE.over=true;MODE.win=win;MODE.endText=text;cashWin(win);botChatEnd();emoteAll(win);vetEnd(win);AU.smp(win?'hg_win':'hg_lose',.7);
  bump('matches');if(win){bump('wins');bump('win_'+MODE.id);if(MODE.id==='army')bump('armyWins');if(MODE.id==='disaster')bump('disWins');}
  let xp=20+P.kills*8+(P.hs||0)*4+(win?100:0);const _mx=(MUT.bonusxp?2:1);
  if(MODE.surv)xp=20+P.kills*8+MODE.wave*25;
@@ -7824,6 +7841,7 @@ function updateCamera(dt){
 // ----- game start -----
 let lastOpts=null;
 function startMatch(modeId,mapId,opts){
+ vetStart(modeId);
  lastOpts={modeId,mapId,opts};if(!SAVE.stats)SAVE.stats={};if(!SAVE.stats['map_'+mapId]){SAVE.stats.mapsPlayed=(SAVE.stats.mapsPlayed||0)+1;}bump('map_'+mapId);bump('play_'+modeId);MUT={};(SAVE.set.muts||[]).forEach(m=>MUT[m]=1);TSW=opts&&opts.red?1:0;
  ents.forEach(e=>{if(e.mesh)scene.remove(e.mesh);});ents=[];
  FX.tracers.forEach(t=>scene.remove(t.l));FX.parts.forEach(p=>scene.remove(p.m));FX.smokes.forEach(s=>scene.remove(s.g));FX.projs.forEach(p=>scene.remove(p.mesh));FX.bombs.forEach(b=>scene.remove(b.m));

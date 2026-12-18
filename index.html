@@ -5911,6 +5911,7 @@ function animEnt(e,dt){
  if(e.swing>0)e.swing-=dt;
  if(e.gm)e.gm.rotation.x=e.pitch*.7;if(e.tag&&P){const d=Math.hypot(e.x-P.x,e.z-P.z);const ally=MODE&&MODE.teams&&e.team===P.team;e.tag.visible=ally?d<60:d<32;}
  u.armL.rotation.x+=0;
+ if(e.em)emoteAnim(e,dt);
 }
 
 function botArms(e){
@@ -6107,7 +6108,7 @@ function funSpawnOrb(){
 }
 function funTick(dt){
  if(MUT.regen&&P&&P.alive&&P.hp<P.maxhp)P.hp=Math.min(P.maxhp,P.hp+dt*3);
- NAV.calls=0;buildTick(dt);extrasTick(dt);weatherTick(dt);sunTick(dt);botChatTick(dt);
+ NAV.calls=0;buildTick(dt);extrasTick(dt);weatherTick(dt);sunTick(dt);botChatTick(dt);emoteTick(dt);
  if(!P)return;
  {const bo=document.getElementById('boss');if(bo){const bs=(MODE&&MODE.bosses||[]).filter(b=>b.alive);if(bs.length){bo.style.display='block';bo.innerHTML=bs.map(b=>'<div class="bn">'+b.name+'</div><div class="bbar"><i style="width:'+Math.max(0,b.hp/b.maxhp*100)+'%"></i></div>').join('');}else bo.style.display='none';}}
  if(MODE&&MODE.id==='zombie'&&lastOpts&&lastOpts.opts&&lastOpts.opts.waveGoal&&!MODE.over&&MODE.wave>=lastOpts.opts.waveGoal&&MODE.phase==='break'&&!ents.some(e=>e.zom&&e.alive)){const m=MISSIONS[lastOpts.opts.mission];SAVE.camp=Math.max(SAVE.camp||0,lastOpts.opts.mission+1);SAVE.xp+=m.xp;MODE.bonusTxt='Mission complete +'+m.xp+' XP. ';saveGame();endMatch(true,'Mission complete: '+m.n);}
@@ -6862,7 +6863,9 @@ function botHuman(b,dt){
 function botQuirks(b,a){
  if(b.hitT>0){b.hitT-=.3;if(b.hitBy&&b.hitBy.alive&&!a.vis&&Math.random()<.7){const dx=b.hitBy.x-b.x,dz=b.hitBy.z-b.z;b.yaw=Math.atan2(-dx,-dz);a.tgt=b.hitBy;a.lost=0;a.seeT=Math.max(a.seeT,.3);if(Math.random()<.2)botSay(b,'hurt');}}
  else if(!a.tgt&&Math.hypot(b.vx,b.vz)<.6&&Math.random()<.35)b.yaw+=(Math.random()-.5)*1.4;
- if((b.streak||0)===3&&!b.cheer){b.cheer=1;botSay(b,'kill');}if(!b.streak)b.cheer=0;
+ if((b.streak||0)===3&&!b.cheer){b.cheer=1;botSay(b,'kill');botEmote(b,Math.random()<.5?5:3);}
+ else if(!a.tgt&&Math.random()<.02)botEmote(b,[0,1,3,4][(Math.random()*4)|0]);
+ else if(b.hp<b.maxhp*.3&&Math.random()<.04)botEmote(b,6);if(!b.streak)b.cheer=0;
 }
 
 // ===== Gun upgrades (Y), killstreak rewards (T), player crouch and slide (C) =====
@@ -6911,7 +6914,7 @@ function botStreaks(b){
 function botLeaveTick(dt){
  if(!MODE||MODE.over||!BLEAVE.includes(MODE.id))return;
  for(const b of ents){
-  if(b.away>0){b.away-=dt;if(b.away<=0){b.away=0;b.name=gamertag();b.kills=0;b.deaths=0;b.streak=0;b.respT=0;b.tilt=0;addFeed(b.name+' joined the game');}}
+  if(b.away>0){b.away-=dt;if(b.away<=0){b.away=0;b.name=gamertag();b.kills=0;b.deaths=0;b.streak=0;b.respT=0;b.tilt=0;addFeed(b.name+' joined the game');b.emT=1;}}
  }
  EXT.lvT=(EXT.lvT===undefined?40:EXT.lvT)-dt;if(EXT.lvT>0)return;EXT.lvT=35+Math.random()*50;
  const c=ents.filter(e=>!e.isPlayer&&!e.alive&&!e.away&&e.team>0&&!e.isBoss&&!e.isDino&&!e.sentry&&e.respT>0&&e.respT<1e8);
@@ -6921,6 +6924,47 @@ function botLeaveTick(dt){
  addFeed(rq.name+': '+r[(Math.random()*r.length)|0]);addFeed(rq.name+' left the game');
  rq.away=20+Math.random()*40;rq.respT=1e9;
 }
+
+// ===== Emotes: press M, pick 1-8. Bots use them too. Text bubbles, no emoji =====
+const EMOTES=[{n:'Wave',t:'WAVE'},{n:'Dance',t:'DANCE'},{n:'GG',t:'GG!'},{n:'Laugh',t:'HAHA'},{n:'Thanks',t:'THANKS'},{n:'Taunt',t:'COME ON!'},{n:'Help',t:'HELP!'},{n:'Sorry',t:'SORRY'}];
+let emWheel=false,emWT=0;
+function emBubble(e,txt){
+ if(!e.mesh)return;if(e.emSpr){e.mesh.remove(e.emSpr);}
+ const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 40px sans-serif';x.textAlign='center';x.lineWidth=7;x.strokeStyle='#000';x.strokeText(txt,128,46);x.fillStyle='#ffe14a';x.fillText(txt,128,46);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false}));s.scale.set(2.2,.55,1);s.position.y=2.9;e.mesh.add(s);e.emSpr=s;
+}
+function doEmote(e,k){
+ if(!e||!e.alive||e.veh||(e.em&&e.em.t>0.5))return;const d=EMOTES[k];if(!d)return;
+ e.em={k,t:2.2,T:2.2};emBubble(e,d.t);
+ if(e.isPlayer){addFeed('You: '+d.n);}else if(P&&Math.hypot(e.x-P.x,e.z-P.z)<40){/* bubble only */}
+ if(typeof AU!=='undefined'&&P&&Math.hypot(e.x-P.x,e.z-P.z)<30)AU.tone(k===1?520:k===3?300:420,.1,.12,'triangle');
+}
+function emoteAnim(e,dt){
+ const em=e.em;if(!em)return;em.t-=dt;const m=e.mesh,u=m&&m.userData;
+ if(em.t<=0||!e.alive){e.em=null;if(e.emSpr&&m){m.remove(e.emSpr);e.emSpr=null;}return;}
+ if(!u||!u.armR)return;const p=em.T-em.t,s=Math.sin(p*9);
+ const k=em.k;
+ if(k===0){u.armR.rotation.x=-2.8;u.armR.rotation.z=s*.5;}
+ else if(k===1){u.legL.rotation.x=s*.7;u.legR.rotation.x=-s*.7;u.armL.rotation.x=-2.4+s*.4;u.armR.rotation.x=-2.4-s*.4;if(!e.isPlayer)m.scale.y*=1+Math.abs(s)*.06;}
+ else if(k===2){u.armR.rotation.x=-2.6;u.armL.rotation.x=-2.6;}
+ else if(k===3){if(!e.isPlayer)m.scale.y*=1+Math.abs(Math.sin(p*14))*.07;u.armL.rotation.x=-1+s*.2;}
+ else if(k===4){u.armL.rotation.x=-1.8;u.armR.rotation.x=-1.8;if(!e.isPlayer)m.scale.y*=.94+Math.abs(s)*.03;}
+ else if(k===5){u.armL.rotation.x=-2.2+s*.5;u.armR.rotation.x=-2.2-s*.5;u.legL.rotation.x=s*.3;u.legR.rotation.x=-s*.3;}
+ else if(k===6){u.armR.rotation.x=-3;u.armR.rotation.z=s*.7;u.armL.rotation.x=-3;u.armL.rotation.z=-s*.7;}
+ else{u.armL.rotation.x=-.4;u.armR.rotation.x=-.4;if(!e.isPlayer)m.scale.y*=.92;}
+}
+function botEmote(b,k){if(b&&!b.isPlayer&&b.alive&&!b.hider&&(!b.ai||!b.ai.vis))doEmote(b,k);}
+function emoteAll(win){for(const e of ents){if(!e.alive||e.isPlayer||e.isDino||e.hider)continue;const mine=MODE.teams?(e.team===P.team)===win:win;if(Math.random()<.5)setTimeout(()=>{if(e.alive)doEmote(e,mine?(Math.random()<.5?1:2):(Math.random()<.5?7:2));},Math.random()*1200);}}
+function emWheelShow(on){
+ emWheel=on;emWT=on?5:0;let d=document.getElementById('emwheel');
+ if(!d){d=document.createElement('div');d.id='emwheel';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,14,24,.85);border:1px solid #6cf;border-radius:12px;padding:12px 16px;color:#fff;font:700 18px sans-serif;z-index:30;display:none;line-height:1.7;pointer-events:none';document.body.appendChild(d);}
+ d.innerHTML=EMOTES.map((x,i)=>'<div>'+(i+1)+'  '+x.n+'</div>').join('')+'<div style="font-size:12px;opacity:.7">M to close</div>';d.style.display=on?'block':'none';
+}
+function emoteTick(dt){if(emWheel){emWT-=dt;if(emWT<=0)emWheelShow(false);}for(const e of ents)if(e.em)emoteAnim(e,dt);}
+addEventListener('keydown',e=>{if(e.repeat||(e.target&&e.target.tagName==='INPUT'))return;if(!running||!P||paused)return;
+ if(e.code==='KeyM'){emWheelShow(!emWheel);return;}
+ if(emWheel&&/^Digit[1-8]$/.test(e.code)){e.stopImmediatePropagation();emWheelShow(false);doEmote(P,+e.code[5]-1);}
+},true);
 
 'use strict';
 // ===== Game modes =====
@@ -6952,7 +6996,7 @@ function aliveCount(team){return ents.filter(e=>e.alive&&e.team===team).length;}
 function teamName(t){return t===1?'BLUE':t===2?'RED':'';}
 function randSite(){return W.sites[Math.floor(Math.random()*W.sites.length)];}
 function endMatch(win,text){
- if(MODE.over)return;MODE.over=true;MODE.win=win;MODE.endText=text;cashWin(win);botChatEnd();AU.smp(win?'hg_win':'hg_lose',.7);
+ if(MODE.over)return;MODE.over=true;MODE.win=win;MODE.endText=text;cashWin(win);botChatEnd();emoteAll(win);AU.smp(win?'hg_win':'hg_lose',.7);
  bump('matches');if(win){bump('wins');bump('win_'+MODE.id);if(MODE.id==='army')bump('armyWins');if(MODE.id==='disaster')bump('disWins');}
  let xp=20+P.kills*8+(P.hs||0)*4+(win?100:0);const _mx=(MUT.bonusxp?2:1);
  if(MODE.surv)xp=20+P.kills*8+MODE.wave*25;
@@ -7452,7 +7496,7 @@ function dailyHtml(){
 function showMain(){MUS.set('menu');
  UI.show('<div class="panel center"><h1>EPIC GUNMASTER 3D</h1><div class="sub">'+GUNS.length+' guns  |  '+MODES.length+' modes  |  '+MAPS.length+' maps</div>'+lvlBar()+
  '<div><div class="btn big" id="mPlay">PLAY</div></div><div><div class="btn" id="mCamp" style="border-color:#ffd24a">CAMPAIGN</div></div><div><div class="btn" id="mArm">ARMORY</div><div class="btn" id="mAv">AVATAR</div><div class="btn" id="mBad">BADGES</div><div class="btn" id="mSet">SETTINGS</div><div class="btn" id="mCred">CREDITS</div></div>'+
- dailyHtml()+'<div class="sub" style="margin-top:20px">Z pick a build item and X place it (costs cash from kills), Y upgrade your gun, T use a killstreak reward, C crouch (Shift+C slide), Enter type an order to teammates, WASD move, mouse aim, click shoot, right click aim, R reload, 1-3 or Q or wheel switch, G gadget, E use, Shift sprint, Space jump, Tab scoreboard</div></div>',false);
+ dailyHtml()+'<div class="sub" style="margin-top:20px">Z pick a build item and X place it (costs cash from kills), Y upgrade your gun, T use a killstreak reward, C crouch (Shift+C slide), M emotes then 1-8, Enter type an order to teammates, WASD move, mouse aim, click shoot, right click aim, R reload, 1-3 or Q or wheel switch, G gadget, E use, Shift sprint, Space jump, Tab scoreboard</div></div>',false);
  const dl=document.getElementById('mDaily');if(dl)dl.onclick=()=>{const D=SAVE.daily,day=((D.streak-1)%7)+1;SAVE.xp+=day===7?600:100+day*40;D.claimed=true;bump('daily');saveGame();showMain();};
  document.getElementById('mPlay').onclick=showSetup;document.getElementById('mArm').onclick=showArmory;document.getElementById('mSet').onclick=showSettings;document.getElementById('mBad').onclick=showBadges;document.getElementById('mCamp').onclick=showCampaign;document.getElementById('mAv').onclick=showAvatar;document.getElementById('mCred').onclick=showCredits;
 }

@@ -4535,6 +4535,7 @@ const MODES=[
  {id:'rogue',name:'Roguelike Run',desc:'Survive 12 waves. Pick a perk after every wave and spend cash in the shop.',teams:0},
  {id:'defense',name:'Base Defense',desc:'Guard the core for 10 waves. Buy guards, build walls and traps.',teams:2},
  {id:'hide',name:'Hide and Seek',desc:'Hiders are disguised as crates. Find them with limited ammo and scans.',teams:0},
+ {id:'coremelt',name:'Core Meltdown',desc:'Secret. Lava rises from below. Last one standing on high ground wins.',teams:0,secret:true},
  {id:'payload',name:'Payload Escort',desc:'Push the cart to the end while the enemy team tries to stop you.',teams:2},
  {id:'sandbox',name:'Sandbox',desc:'Free play. B enemy bot, N ally bot, V clear, L loot gun. Infinite ammo.',teams:0},
  {id:'duel',name:'Duel vs Boss',desc:'One on one against a tough bot. First to 3 rounds.',teams:0,rounds:1}
@@ -5381,7 +5382,7 @@ function makeEggs(id){
  if(id==='base0'){
   // floating anti-gravity tree (Dig secret): shoot it and apples fall
   const m=new THREE.Group();bx(m,0,1.5,0,.7,3,.7,0x6a4a2a);bx(m,0,4,0,3.6,2.6,3.6,0x3a8a32);bx(m,0,5.6,0,2,1,2,0x4a9a3a);const x=-26,z=30,y0=6+2.6;m.position.set(x,y0,z);grp.add(m);
-  addEgg({type:'apples',x,z,y:y0,y0,r:3,hy:8,onHit:true,bob:true,mesh:m,fn:e=>{DIG.on=true;eggMsg('The tree is defying gravity! Apples fall. Your bullets can mine blocks now.');e.apples=[];for(let i=0;i<8;i++){const a=new THREE.Mesh(BOX,mat(0xd02a2a));a.scale.set(.35,.35,.35);a.position.set(x+(Math.random()-.5)*4,y0+4,z+(Math.random()-.5)*4);grp.add(a);e.apples.push({m:a,vy:0,gy:6.2});}e.done=false;e.onHit=false;e.useKey=false;}});
+  addEgg({type:'apples',x,z,y:y0,y0,r:3,hy:8,onHit:true,bob:true,mesh:m,fn:e=>{DIG.on=true;moundSpawn();eggMsg('The tree is defying gravity! Apples fall. Your bullets can mine blocks now.');e.apples=[];for(let i=0;i<8;i++){const a=new THREE.Mesh(BOX,mat(0xd02a2a));a.scale.set(.35,.35,.35);a.position.set(x+(Math.random()-.5)*4,y0+4,z+(Math.random()-.5)*4);grp.add(a);e.apples.push({m:a,vy:0,gy:6.2});}e.done=false;e.onHit=false;e.useKey=false;}});
  }
  if(id==='city1'){
   // Apple and Dom Dom, the hidden guinea pigs in the park
@@ -5504,6 +5505,7 @@ function weatherTick(dt){
 const MAPS2={
  sakura:{n:'Sakura Garden',d:'Pink blossom trees, tiny pagodas and stone lanterns.',t:{sky:0xffd9e8,fog:0xffe8f0,ground:0x9ac870,fogN:50,fogF:170},wc:0xc8a8b0,wh:3,bc:[0xd9c2a0,0xb08a6a,0xe8d8c0],roof:0x8a3a3a,nb:7,tr:[['oak',60]],rk:8,extra:'lantern'},
  icefort:{n:'Ice Fortress',d:'A frozen castle with high ice walls and snowy yards.',t:{sky:0xcfe8ff,fog:0xe4f2ff,ground:0xe8f2fa,fogN:40,fogF:150},wc:0xa8d0e8,wh:7,bc:[0xbfe0f4,0x9ac8e4,0xd8eefa],roof:0x7aaed0,nb:6,tr:[['pine',24]],rk:10,extra:'ice'},
+ corecave:{secret:1,n:'The Core',d:'Inside the planet: glowing lava, obsidian pillars and red heat.',t:{sky:0x300a05,fog:0x4a1408,ground:0x241e1c,night:1,amb:1.3,sun:.3,fogN:18,fogF:95},wc:0x2a2420,wh:7,bc:[0x3a2a24,0x4a3028,0x2e2624],roof:0x1e1816,nb:5,tr:[],rk:8,extra:'lava'},
  foundry:{n:'Lava Foundry',d:'Dark metal factory with glowing lava channels.',t:{sky:0x2a1410,fog:0x3a1c14,ground:0x2a2a2e,night:1,amb:1.1,sun:.4,fogN:25,fogF:110},wc:0x3a3a40,wh:6,bc:[0x4a4a52,0x5a4a44,0x3a3e48],roof:0x2a2a30,nb:6,tr:[],rk:6,extra:'lava'},
  station:{n:'Orbital Station',d:'Space station corridors with bright panels and crates.',t:{sky:0x05060e,fog:0x10121c,ground:0x6a707c,night:1,amb:1.4,sun:.5,fogN:30,fogF:120},wc:0x8a909c,wh:6,bc:[0xaab0bc,0x8a90a0,0xc0c6d0],roof:0x5a606c,nb:8,tr:[],rk:0,extra:'panel'},
  cove:{n:'Pirate Cove',d:'Sandy cove with wooden shacks, barrels and a wrecked hull.',t:{sky:0x7ad0ff,fog:0xbfeaf5,ground:0xe8d49a,fogN:60,fogF:190},wc:0x7a5a3a,wh:3,bc:[0x8a6a44,0x6a4a2a,0x9a7a52],roof:0x5a3a22,nb:6,tr:[['palm',26]],rk:10,extra:'barrels'},
@@ -5515,7 +5517,7 @@ const MAPS2={
  arcade:{n:'Neon Arcade',d:'Night arcade street full of glowing signs.',t:{sky:0x120826,fog:0x1a0c36,ground:0x2a2440,night:1,amb:1.3,sun:.3,fogN:25,fogF:105},wc:0x3a2a5a,wh:5,bc:[0x4a3a6a,0x3a4a7a,0x6a3a6a],roof:0x2a2040,nb:7,tr:[],rk:0,extra:'neon'},
  candy:{n:'Candy Kingdom',d:'Pastel sweets, giant lollipops and gumdrop hills.',t:{sky:0xffc8f0,fog:0xffe0f6,ground:0xf8d0e8,fogN:55,fogF:185},wc:0xf08ac8,wh:3,bc:[0xff9ac8,0x9ae0ff,0xfff09a,0xb0f0b0],roof:0xffffff,nb:7,tr:[],rk:0,extra:'candy'}
 };
-Object.keys(MAPS2).forEach(k=>MAPS.push({id:k,name:MAPS2[k].n,desc:MAPS2[k].d}));
+Object.keys(MAPS2).forEach(k=>MAPS.push({id:k,name:MAPS2[k].n,desc:MAPS2[k].d,secret:MAPS2[k].secret}));
 function mapGen2(id,R,T,H,walls){
  const c=MAPS2[id];Object.assign(T,c.t);walls(c.wc,c.wh);
  const free=(m)=>{for(let i=0;i<40;i++){const x=(R()-.5)*(H*2-14),z=(R()-.5)*(H*2-14);if(nearSpawn(x,z,m||6)||Math.hypot(x,z)<5)continue;if(overlap(x,.2,z,m||2,.8))continue;return [x,z];}return null;};
@@ -6506,11 +6508,11 @@ function orderBrain(b,dt){
 
 // ===== Secrets: Base0 digger guns, Juggernaut sun explosion =====
 const DIG={on:false},SUN={n:0,done:false,t:0,rocks:[],spawnT:0};
-function eggs2Reset(){DIG.on=false;SUN.n=0;SUN.done=false;SUN.t=0;SUN.rocks.forEach(r=>scene.remove(r.m));SUN.rocks=[];}
+function eggs2Reset(){moundReset();DIG.on=false;SUN.n=0;SUN.done=false;SUN.t=0;SUN.rocks.forEach(r=>scene.remove(r.m));SUN.rocks=[];}
 function mineAt(x,y,z){
  const H=W.half;if(Math.abs(x)>H-2.5||Math.abs(z)>H-2.5||y<.4)return false;
  const a=W.grid.get(gk(Math.floor(x/CELL),Math.floor(z/CELL)));if(!a)return false;
- let b=null;for(const q of a){if(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1&&y>q.y0&&y<q.y1){b=q;break;}}if(!b)return false;
+ let b=null;for(const q of a){if(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1&&y>q.y0&&y<q.y1){b=q;break;}}if(!b||b.bed)return false;
  const S=2,cx=b.x0+Math.floor((x-b.x0)/S)*S,cy=b.y0+Math.floor((y-b.y0)/S)*S,cz=b.z0+Math.floor((z-b.z0)/S)*S;
  const c={x0:Math.max(cx,b.x0),x1:Math.min(cx+S,b.x1),y0:Math.max(cy,b.y0),y1:Math.min(cy+S,b.y1),z0:Math.max(cz,b.z0),z1:Math.min(cz+S,b.z1)};
  // remove the old solid from list + grid
@@ -6541,7 +6543,7 @@ function mineAt(x,y,z){
 }
 function eggs2Ray(e,eye,d,tw,he,g){
  if(!e.isPlayer)return;
- if(DIG.on&&W.mapId==='base0'&&tw<g.rng&&!he){mineAt(eye.x+d[0]*(tw+.12),eye.y+d[1]*(tw+.12),eye.z+d[2]*(tw+.12));}
+ if(DIG.on&&W.mapId==='base0'&&tw<g.rng&&!he){const mx=eye.x+d[0]*(tw+.12),my=eye.y+d[1]*(tw+.12),mz=eye.z+d[2]*(tw+.12);if(mineAt(mx,my,mz))moundMined(mx,my,mz);}
  if(MODE&&MODE.id==='jugg'&&!SUN.done&&W.sky&&W.sky.userData.sun){
   const sd=W.theme.sunDir||[.45,.75,.3],l=Math.hypot(sd[0],sd[1],sd[2]);
   if((d[0]*sd[0]+d[1]*sd[1]+d[2]*sd[2])/l>.985){SUN.n++;
@@ -7054,7 +7056,7 @@ function botAdapt(b){
 
 // ===== Veteran badge: win every mode back to back, never dying =====
 const VETX=['sandbox','mission'];
-function vetModes(){return MODES.map(m=>m.id).filter(id=>!VETX.includes(id));}
+function vetModes(){return MODES.filter(m=>!m.secret).map(m=>m.id).filter(id=>!VETX.includes(id));}
 BADGES.push({id:'b_veteran',n:'Veteran',d:'Win every mode in one run without dying once (a death, a loss, or quitting a match resets the run)',s:'vetRun',g:vetModes().length});
 function vetState(){if(!SAVE.vet)SAVE.vet={done:[],pend:null};return SAVE.vet;}
 function vetSync(){const v=vetState();if(!SAVE.stats)SAVE.stats={};SAVE.stats.vetRun=v.done.length;badgeCheck();}
@@ -7068,6 +7070,43 @@ function vetEnd(win){
  else if(v.done.length){v.done=[];addFeed('Veteran run reset'+(win?': you died':': match lost'));}
  vetSync();
 }
+
+// ===== Secret: Newton tree -> dig mound -> reach the Core -> unlocks Core Meltdown mode + The Core map =====
+const MOUND={on:false,cells:0,seen:{}};
+const MLAY=['Magma Core','Magma','Deep Stone','Stone','Stone','Dirt','Topsoil'];
+function secretOn(){return !!(SAVE.secret&&SAVE.secret.core);}
+function moundReset(){MOUND.on=false;MOUND.core=null;MOUND.seen={};}
+function moundSpawn(){
+ if(MOUND.on||W.mapId!=='base0')return;MOUND.on=true;MOUND.seen={};
+ const sp=randSpot(16,120),S=2,N=7,LV=7,x0=Math.round(sp.x/2)*2-N,z0=Math.round(sp.z/2)*2-N,y0=spawnY(sp.x,sp.z);
+ MOUND.x0=x0;MOUND.z0=z0;MOUND.y0=y0;MOUND.cx=x0+N;MOUND.cz=z0+N;
+ const cols=[0x3a8a3a,0x7a5230,0x8a8a90,0x7a7a82,0x5a5a62,0xb04a1a,0xffe27a],
+  lamb=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.5});
+ const mats=[lamb(0x3a8a3a),lamb(0x7a5230),lamb(0x8a8a90),lamb(0x7a7a82),lamb(0x4a4a52),new THREE.MeshBasicMaterial({color:0xe0541a}),new THREE.MeshBasicMaterial({color:0xffe27a})];
+ for(let i=0;i<N;i++)for(let k=0;k<N;k++)for(let j=0;j<LV;j++){
+  const bx=x0+i*S,bz=z0+k*S,by=y0+j*S;const edge=i===0||k===0||i===N-1||k===N-1;
+  const isCore=i===3&&k===3&&j===0;const bed=edge&&j<=3;
+  const box={x0:bx,x1:bx+S,y0:by,y1:by+S,z0:bz,z1:bz+S};if(bed)box.bed=true;if(isCore){box.core=true;MOUND.core=box;}
+  const lvl=LV-1-j;const mi=isCore?6:bed?4:lvl===0?0:lvl===1?1:lvl===2?2:lvl===3?3:lvl===4?4:5;
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(S,S,S),mats[mi]);mesh.position.set(bx+1,by+1,bz+1);mesh.castShadow=mesh.receiveShadow=true;(W.group||scene).add(mesh);
+  box.lay=j;addSolid(box);W.texBoxes.push({x0:bx,x1:bx+S,y0:by,y1:by+S,z0:bz,z1:bz+S,mesh,tw:S,th:S,mats:mats[mi]});}
+ NAV.ref=null;MOUND.cells=N*N*LV;
+ funBanner&&funBanner('SOMETHING ROSE FROM THE GROUND','Dig down to find the Core');
+}
+// called after a successful mine at point (x,y,z)
+function moundMined(x,y,z){
+ if(!MOUND.on)return;
+ if(x<MOUND.x0||x>MOUND.x0+14||z<MOUND.z0||z>MOUND.z0+14)return;
+ const j=Math.floor((y-MOUND.y0)/2);if(j<0||j>6)return;const nm=MLAY[j];
+ if(!MOUND.seen[j]){MOUND.seen[j]=1;addFeed('Layer reached: '+nm);bump('layers');}
+ if(MOUND.core&&!pointSolid(MOUND.core.x0+1,MOUND.core.y0+1,MOUND.core.z0+1)&&!MOUND.done){MOUND.done=1;coreUnlock();}
+}
+function coreUnlock(){
+ if(!SAVE.secret)SAVE.secret={};const first=!SAVE.secret.core;SAVE.secret.core=Date.now();saveGame();bump('coreFound');
+ funBanner('YOU REACHED THE CORE',first?'Secret unlocked: Core Meltdown mode and The Core map':'The Core hums');AU.smp&&AU.smp('hg_badge',.8,0);
+}
+BADGES.push({id:'b_core',n:'Core Diver',d:'Dig through the secret mound and reach the Core',s:'coreFound',g:1});
+BADGES.push({id:'b_layers',n:'Deep Digger',d:'Reach 20 mound layers',s:'layers',g:20});
 
 'use strict';
 // ===== Game modes =====
@@ -7415,7 +7454,7 @@ function showCampaign(){
 }
 
 // ===== New modes: Roguelike Run, Base Defense, Hide and Seek, Payload Escort =====
-const NEWM=['rogue','defense','hide','payload'];
+const NEWM=['rogue','defense','hide','payload','coremelt'];
 // ---- shared between-wave shop overlay ----
 const SHOP={items:null,go:null,title:'',sub:''};
 function shopOpen(title,sub,itemsFn,goLabel,onGo){
@@ -7548,6 +7587,18 @@ function newModes(id,M){
   };
   M.hud=()=>['HIDE AND SEEK  Found '+(M.nh-M.hs.filter(h=>h.alive).length)+' / '+M.nh,fmt(M.tl)+'   Scans '+M.scans+' (F)   Ammo '+(P.w[0].ammo+P.w[0].res)];
  }
+ else if(id==='coremelt'){
+  M.noRespawn=true;M.lt=0;M.lava=-1;M.info='Core Meltdown: lava rises. Climb high and be the last one alive.';
+  const tops=()=>W.boxes.filter(b=>b.y1>2.5&&(b.x1-b.x0)>2&&(b.z1-b.z0)>2).sort((a,b)=>b.y1-a.y1).slice(0,10);
+  M.init=()=>{M.mesh=new THREE.Mesh(new THREE.BoxGeometry(200,.3,200),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:.8}));M.mesh.position.set(0,-3,0);scene.add(M.mesh);W.props.push(M.mesh);};
+  M.goal=b=>{const t=tops();if(t.length){const x=t[Math.floor(Math.random()*Math.min(6,t.length))];return{x:(x.x0+x.x1)/2+(Math.random()-.5)*(x.x1-x.x0)*.6,z:(x.z0+x.z1)/2+(Math.random()-.5)*(x.z1-x.z0)*.6};}return{x:(Math.random()-.5)*40,z:(Math.random()-.5)*40};};
+  M.onKill=()=>{};
+  M.tick=dt=>{M.lt+=dt;M.lava=-1+Math.min(M.lt,150)/150*5.5;if(M.mesh)M.mesh.position.y=M.lava;shake=Math.max(shake,M.lt>20?.05:0);
+   for(const e of ents){if(e.alive&&!e.veh&&e.y+.3<M.lava){e.hp-=16*dt;if(e.hp<=0){e.inv=0;damage(e,5,null,false,'Lava');}}}
+   const al=ents.filter(e=>e.alive);if(!P.alive){endMatch(false,'You burned in the meltdown');return;}
+   if(al.length<=1)endMatch(true,'You are the last one standing!');};
+  M.hud=()=>['CORE MELTDOWN','Alive '+ents.filter(e=>e.alive).length+'   Lava '+Math.max(0,Math.round(M.lava+1))+' m'];
+ }
  else if(id==='payload'){
   M.tl=300;M.resp=4;M.z=-36;M.endZ=36;M.idle=0;M.cp=0;M.st='STOPPED';M.info='Payload Escort: push the cart to the far end. Stand near it. Enemies stop it.';
   M.init=()=>{
@@ -7610,8 +7661,8 @@ function showCredits(){UI.show('<div class="panel center"><h1>CREDITS</h1><div c
  '<b>3D engine:</b> three.js (MIT).<br>'+
  '<b>Game:</b> made by Abdullah with Claude.</div><div style="margin-top:18px"><div class="btn" id="cBack">BACK</div></div></div>',false);document.getElementById('cBack').onclick=showMain;}
 function showSetup(){
- const modes=MODES.filter(m=>!m.hidden).map(m=>'<div class="btn'+(sel.mode===m.id?' on':'')+'" data-m="'+m.id+'">'+m.name+'</div>').join('');
- const maps=MAPS.map(m=>'<div class="btn'+(sel.map===m.id?' on':'')+'" data-p="'+m.id+'">'+m.name+'</div>').join('');
+ const modes=MODES.filter(m=>!m.hidden&&!(m.secret&&!secretOn())).map(m=>'<div class="btn'+(sel.mode===m.id?' on':'')+'" data-m="'+m.id+'">'+m.name+'</div>').join('');
+ const maps=MAPS.filter(m=>!(m.secret&&!secretOn())).map(m=>'<div class="btn'+(sel.map===m.id?' on':'')+'" data-p="'+m.id+'">'+m.name+'</div>').join('');
  const md=MODES.find(m=>m.id===sel.mode),mp=MAPS.find(m=>m.id===sel.map);
  UI.show('<div class="panel"><h2>Mode</h2>'+modes+'<div class="sub" style="text-align:left">'+md.desc+'</div><h2>Map</h2>'+maps+'<div class="sub" style="text-align:left">'+mp.desc+'</div>'+
  (sel.mode==='bomb'?'<h2>Side</h2><div class="btn'+(sel.side==='atk'?' on':'')+'" data-s="atk">Attackers (plant)</div><div class="btn'+(sel.side==='def'?' on':'')+'" data-s="def">Defenders (defuse)</div>':'')+

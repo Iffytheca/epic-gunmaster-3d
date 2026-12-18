@@ -4958,7 +4958,7 @@ function overlap(x,y,z,r,h){
 }
 function pointSolid(x,y,z){
  const a=W.grid.get(gk(Math.floor(x/CELL),Math.floor(z/CELL)));
- if(y<(DG.on?floorAt(x,z):W.floor))return true;
+ if(y<W.floor){if(!DG.on||y<W.floor-40)return true;const c=dgCol(x,z);if(!c)return true;if(!DG.dug.has(c[0]+','+c[1]+','+dgLvl(y)))return true;}
  if(!a)return false;
  for(let k=0;k<a.length;k++){const b=a[k];if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1)return true;}
  return false;
@@ -7072,52 +7072,54 @@ function vetEnd(win){
  vetSync();
 }
 
-// ===== Secret chain: shoot the Newton tree (Base0) -> dig through the pit's rock into deep layers -> reach the Core -> unlocks Core Meltdown mode + The Core map =====
-// Underground: 10x10 columns of 2 m cells under the Base0 pit floor (y 0 down to -40). Cells only exist next to open air (made when a neighbour is mined).
-const DG={on:false,cells:new Map(),dug:new Set(),seen:{},done:false};
-const DGL=[[0,1,'Rock',0x8a8a92],[2,4,'Packed Clay',0xa8683a],[5,8,'Dark Stone',0x4e4e5a],[9,12,'Sandstone Strata',0xd0a868],[13,16,'Obsidian',0x2a2236],[17,18,'Magma Rock',0xe0541a],[19,19,'Core Floor',0xffe27a]];
+// ===== Secret chain: shoot the Newton tree (Base0) -> dig through the plateau and ground anywhere -> deep layers -> Core -> unlocks Core Meltdown mode + The Core map =====
+// Underground below the ground plane (W.floor): 2 m cells, 20 layers deep (40 m). Unmined ground is virtual solid; cells become real boxes only next to mined air.
+const DG={on:false,cells:new Map(),dug:new Set(),seen:{},done:false,deeper:false};
+const DGL=[[0,1,'Topsoil Rock',0x8a8a92],[2,4,'Packed Clay',0xb0683a],[5,7,'Silicate Rock',0x9ab0d0],[8,10,'Dark Stone',0x4e4e5a],[11,13,'Obsidian',0x2e2440],[14,15,'Bedrock',0x1c1c24],[16,17,'Outer Core',0xe0541a],[18,18,'Deeper Core',0xffd24a],[19,19,'Inner Core',0xe8ffff]];
 function secretOn(){return !!(SAVE.secret&&SAVE.secret.core);}
 function dgLayer(l){return DGL.find(q=>l>=q[0]&&l<=q[1])||DGL[0];}
-function dgCol(x,z){const i=Math.floor((x+10)/2),j=Math.floor((z+10)/2);return(i>=0&&i<10&&j>=0&&j<10)?[i,j]:null;}
-function floorAt(x,z){return DG.on&&dgCol(x,z)?-40:W.floor;}
+function dgH(){return Math.ceil(W.half/2)*2;}
+function dgCol(x,z){const H=dgH(),i=Math.floor((x+H)/2),j=Math.floor((z+H)/2);return(i>=0&&i<H&&j>=0&&j<H)?[i,j]:null;}
+function dgLvl(y){return Math.floor((W.floor-y)/2);}
+function floorAt(x,z){const c=DG.on&&dgCol(x,z);return c&&DG.dug.has(c[0]+','+c[1]+',0')?W.floor-40:W.floor;}
 function rmSolid(b){const k=W.boxes.indexOf(b);if(k>=0)W.boxes.splice(k,1);for(const arr of W.grid.values()){const q=arr.indexOf(b);if(q>=0)arr.splice(q,1);}}
 let DGGEO=null,DGMAT={};
 function dgMake(i,j,l){
- if(i<0||i>=10||j<0||j>=10||l<0||l>19)return;const key=i+','+j+','+l;if(DG.cells.has(key)||DG.dug.has(key))return;
+ const H=dgH();if(i<0||i>=H||j<0||j>=H||l<0||l>19)return null;const key=i+','+j+','+l;if(DG.dug.has(key))return null;let c=DG.cells.get(key);if(c)return c;
  if(!DGGEO)DGGEO=new THREE.BoxGeometry(2,2,2);const L=dgLayer(l);
- if(!DGMAT[L[3]]){const glow=L[0]>=17;DGMAT[L[3]]=glow?new THREE.MeshBasicMaterial({color:L[3]}):new THREE.MeshLambertMaterial({color:L[3],emissive:L[3],emissiveIntensity:.35});}
- const box={x0:-10+i*2,x1:-8+i*2,y0:-2*(l+1),y1:-2*l,z0:-10+j*2,z1:-8+j*2};if(l===19)box.bed=true;
+ if(!DGMAT[L[3]]){const glow=L[0]>=16;DGMAT[L[3]]=glow?new THREE.MeshBasicMaterial({color:L[3]}):new THREE.MeshLambertMaterial({color:L[3],emissive:L[3],emissiveIntensity:.4});}
+ const T=W.floor,box={x0:-H+i*2,x1:-H+i*2+2,y0:T-2*(l+1),y1:T-2*l,z0:-H+j*2,z1:-H+j*2+2};if(l===19)box.bed=true;
  const m=new THREE.Mesh(DGGEO,DGMAT[L[3]]);m.position.set(box.x0+1,box.y0+1,box.z0+1);m.receiveShadow=true;(W.group||scene).add(m);
- addSolid(box);DG.cells.set(key,{box,mesh:m});
+ addSolid(box);c={box,mesh:m};DG.cells.set(key,c);return c;
 }
 function dgStart(){
  if(DG.on||W.mapId!=='base0')return;
- // the little rock slab in the middle of the pit becomes the first rock layer
  const sl=W.boxes.find(b=>b.x0===-1&&b.x1===1&&b.z0===-1&&b.z1===1&&b.y0===0&&b.y1<.5);if(sl){rmSolid(sl);const tb=W.texBoxes.find(q=>q.mesh&&Math.abs(q.x0+1)<.01&&Math.abs(q.x1-1)<.01&&Math.abs(q.y1-.3)<.01);if(tb){(W.group||scene).remove(tb.mesh);W.texBoxes.splice(W.texBoxes.indexOf(tb),1);}}
- DG.on=true;DG.cells.clear();DG.dug.clear();DG.seen={};DG.done=false;
- for(let i=0;i<10;i++)for(let j=0;j<10;j++)dgMake(i,j,0);
- NAV.ref=null;
+ DG.on=true;DG.cells.clear();DG.dug.clear();DG.seen={};DG.done=false;DG.deeper=false;DG.unl=false;DG.out=false;NAV.ref=null;
 }
 function digAt(x,y,z){
- if(!DG.on)return false;const c=dgCol(x,z);if(!c||y>0)return false;const l=Math.floor(-y/2);if(l<0||l>19)return false;
- const key=c[0]+','+c[1]+','+l,cell=DG.cells.get(key);if(!cell||cell.box.bed)return false;
+ if(!DG.on||y>W.floor)return false;const c=dgCol(x,z);if(!c)return false;const l=dgLvl(y);if(l<0||l>19)return false;
+ const key=c[0]+','+c[1]+','+l;if(DG.dug.has(key))return false;const cell=dgMake(c[0],c[1],l);if(!cell||cell.box.bed)return false;
  rmSolid(cell.box);(W.group||scene).remove(cell.mesh);DG.cells.delete(key);DG.dug.add(key);
  for(const [a,b,d] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])dgMake(c[0]+a,c[1]+b,l+d);
- const L=dgLayer(l);if(!DG.seen[L[2]]){DG.seen[L[2]]=1;if(L[0]>0){addFeed('Layer reached: '+L[2]);bump('layers');}}
- NAV.ref=null;impactFx(box_c(cell.box,0),box_c(cell.box,1),box_c(cell.box,2),[0,1,0]);debris(box_c(cell.box,0),box_c(cell.box,1),box_c(cell.box,2),dgLayer(l)[3],8,3);AU.smp('hit1',.4,0);
+ const L=dgLayer(l);if(!DG.seen[L[2]]){DG.seen[L[2]]=1;addFeed('Layer reached: '+L[2]);bump('layers');}
+ NAV.ref=null;const cx=box_c(cell.box,0),cy=box_c(cell.box,1),cz=box_c(cell.box,2);impactFx(cx,cy,cz,[0,1,0]);debris(cx,cy,cz,L[3],8,3);AU.smp('hit1',.4,0);
  return true;
 }
 function box_c(b,k){return k===0?(b.x0+b.x1)/2:k===1?(b.y0+b.y1)/2:(b.z0+b.z1)/2;}
 function digTick(dt){
- if(!DG.on||!P||!P.alive||DG.done)return;
- if(P.y<-34){DG.done=true;coreUnlock();P.x=0;P.z=-4;P.y=spawnY(0,-4)+.2;P.vx=P.vy=P.vz=0;}
+ if(!DG.on||!P||!P.alive)return;const T=W.floor;
+ if(P.y<T-32&&!DG.unl){DG.unl=true;coreUnlock();}
+ if(P.y<T-36&&!DG.deeper){DG.deeper=true;bump('deeper');addFeed('You entered the Deeper Core');}
+ if(P.y<T-37.5&&!DG.out){DG.out=true;addFeed('The heat pushes you back up');P.x=0;P.z=-4;P.y=spawnY(0,-4)+.2;P.vx=P.vy=P.vz=0;setTimeout(()=>{DG.out=false;},3000);}
 }
 function dgReset(){DG.cells.forEach(c=>{if(c.mesh.parent)c.mesh.parent.remove(c.mesh);});DG.cells.clear();DG.dug.clear();DG.on=false;DG.seen={};DG.done=false;}
 function coreUnlock(){
  if(!SAVE.secret)SAVE.secret={};const first=!SAVE.secret.core;SAVE.secret.core=Date.now();saveGame();bump('coreFound');
- funBanner('YOU REACHED THE CORE',first?'Secret unlocked: Core Meltdown mode and The Core map':'The Core hums. You are pulled back up.');AU.smp&&AU.smp('hg_badge',.8,0);
+ funBanner('YOU REACHED THE CORE',first?'Secret unlocked: Core Meltdown mode and The Core map':'The Core hums. Keep digging for the Deeper Core.');AU.smp&&AU.smp('hg_badge',.8,0);
 }
 BADGES.push({id:'b_core',n:'Core Diver',d:'Dig down below the Base0 rock and reach the Core',s:'coreFound',g:1});
+BADGES.push({id:'b_deeper',n:'Deeper Core',d:'Reach the deepest core layer',s:'deeper',g:1});
 BADGES.push({id:'b_layers',n:'Deep Digger',d:'Reach 20 underground layers',s:'layers',g:20});
 
 'use strict';

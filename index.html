@@ -5674,6 +5674,7 @@ function damage(v,amt,att,head,wname){
  if(v.veh){vehDamage(v.veh,amt*(v.veh.type==='tank'?.35:.9),att);return;}
  if(att&&att.isPlayer===false&&att.diffDmg)amt*=att.diffDmg;
  if(v.isDino)amt*=.4;
+ if(att&&att!==v&&!v.isPlayer)v.hitBy=att,v.hitT=2;
  if(att&&att.pu&&att.pu.k==='dmg')amt*=1.8;if(MUT.instakill)amt*=5;if(MUT.glass)amt*=2;if(att&&att.isPlayer&&PU.k==='dmg')amt*=2;if(att&&att.rg&&att!==v){amt*=att.rg.dmg;if(att.rg.crit&&Math.random()<att.rg.crit)amt*=2;}if(MUT.headonly&&!head&&att&&att.isPlayer)amt*=.25;
  if(v.armor>0){const ab=Math.min(v.armor,amt*.5);v.armor-=ab;amt-=ab;}
  if(!v.isPlayer&&amt>2&&att&&v.cd!==undefined)v.cd=Math.max(v.cd,.18+Math.random()*.2);
@@ -6848,13 +6849,20 @@ function botHuman(b,dt){
  if(b.hp<b.maxhp*.55&&!a.vis){const m=BLD.list.find(s=>s.type==='medic'&&!s.dead&&s.team===b.team&&Math.hypot(s.x-b.x,s.z-b.z)<35);if(m){a.goal={x:m.x+(Math.random()-.5)*2,z:m.z+(Math.random()-.5)*2};a.goalT=3;}}
  // switch to melee when an enemy is very close and the gun is dry
  const w=curW(b);if(a.tgt&&a.tgt.alive&&a.vis&&w&&w.g.cat!=='melee'&&w.ammo<=0&&w.res<=0&&Math.hypot(a.tgt.x-b.x,a.tgt.z-b.z)<4){const mi=b.w.findIndex(q=>q.g.cat==='melee');if(mi>=0&&b.cur!==mi)equipSlot(b,mi);}
- botStreaks(b);
+ botStreaks(b);botQuirks(b,a);
  if(b.cash>=30&&!a.vis&&Math.random()<.15)botUpgrade(b);
  // spend money on cover and traps
  if(b.cash>=12){
   if(a.vis&&a.tgt&&b.hp<b.maxhp*.7&&Math.random()<.35)botBuild(b,b.cash>=20?'wall':'bags');
   else if(!a.vis&&Math.random()<.06)botBuild(b,['mine','spike','glue','bags'][(Math.random()*4)|0]);
  }
+}
+
+// small human habits: turn toward whoever shot them, glance around when idle, cheer a streak
+function botQuirks(b,a){
+ if(b.hitT>0){b.hitT-=.3;if(b.hitBy&&b.hitBy.alive&&!a.vis&&Math.random()<.7){const dx=b.hitBy.x-b.x,dz=b.hitBy.z-b.z;b.yaw=Math.atan2(-dx,-dz);a.tgt=b.hitBy;a.lost=0;a.seeT=Math.max(a.seeT,.3);if(Math.random()<.2)botSay(b,'hurt');}}
+ else if(!a.tgt&&Math.hypot(b.vx,b.vz)<.6&&Math.random()<.35)b.yaw+=(Math.random()-.5)*1.4;
+ if((b.streak||0)===3&&!b.cheer){b.cheer=1;botSay(b,'kill');}if(!b.streak)b.cheer=0;
 }
 
 // ===== Gun upgrades (Y), killstreak rewards (T), player crouch and slide (C) =====

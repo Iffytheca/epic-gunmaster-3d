@@ -5697,7 +5697,7 @@ function killEnt(v,att,head,wname){
  v.lastW=wname;meleeBonus(att,wname);funKill(att,v,head);if(att&&att.isPlayer&&att!==v){const gg=gunByName(wname||'');if(gg&&gg.cat==='melee')bump('melee');if(/Grenade|Bomb|Mine|Rocket|RPG|Bazooka|Launcher|Shell|Flash/i.test(wname||''))bump('nades');if(/crush/.test(wname||''))bump('crush');}
  if(MUT.boomdeath&&!v.isPlayer){explosion(v.x,v.y+1,v.z,3);radial(v.x,v.y+1,v.z,3.5,45,v,'Boom Death');}
  if(v.flag){dropFlag(v);}
- if(v.isBob)dropLoot(v,'papkaha');else if(!v.isPlayer)dropLoot(v);
+ if(v.isBob)dropLoot(v,'papkaha');else if(v.isPlayer)dropLoot(v,'gun');else dropLoot(v);
  if(MODE&&MODE.onKill)MODE.onKill(att,v,head,wname);
 }
 function hitMark(head){const h=document.getElementById('hit');h.style.opacity=1;h.style.borderColor=head?'#ff2':'#f44';setTimeout(()=>h.style.opacity=0,120);}
@@ -6022,10 +6022,10 @@ const LOOTC={pu_speed:0x39e0ff,pu_dmg:0xff4a3a,pu_shield:0x4a7cff,pu_rapid:0xffd
 function dropLoot(v,force){
  if(!MODE||MODE.over||FX.loot.length>=24+(force?5:0))return;
  const gunOk=MODE.id!=='gungame'&&MODE.id!=='duel';
- const r=force?0:(MUT.loot?Math.random()*.6:Math.random());if(r>.62)return;
+ const r=force?0:(MUT.loot?Math.random()*.6:Math.random());if(r>.72)return;
  let type=force?force:(r<.2?'hp':r<.34?'armor':r<.5?'ammo':'gun');
  if(type==='gun'&&!gunOk)type='ammo';
- const L={type,x:v.x,z:v.z,y:spawnY(v.x,v.z)+.5,t:28,ph:Math.random()*6,m:new THREE.Group()};
+ const L={type,fromP:1,x:v.x,z:v.z,y:spawnY(v.x,v.z)+.5,t:28,ph:Math.random()*6,m:new THREE.Group()};
  if(type==='gun'){const w=v.w&&v.w[0]&&v.w[0].g.cat!=='melee'?v.w[0]:(v.w.find(x=>x&&x.g.cat!=='melee')||null);if(!w){L.type=type='ammo';}else{L.g=w.g;const gm=buildGun(w.g);const s=Math.min(1.1,1.0/Math.max(.3,gm.userData.grip.len));gm.scale.setScalar(s);gm.position.z=gm.userData.grip.len*s*.5;L.m.add(gm);}}
  if(type!=='gun'){
   const c=LOOTC[type]||0xffffff;
@@ -6401,7 +6401,7 @@ function botTake(b,l){
  else if(t==='armor'&&b.armor<70){b.armor=Math.min(100,b.armor+35);ok=true;}
  else if(t==='ammo'){b.w.forEach(w=>{if(w.g.cat!=='melee'){const mx=w.g.mag*(w.g.cat==='sniper'?5:4);if(w.res<mx){w.res=Math.min(mx,w.res+Math.ceil(w.g.mag*1.2));ok=true;}}});}
  else if(t.indexOf('pu_')===0){const k=t.slice(3);b.pu={k,t:14};if(k==='mega'){b.hp=b.maxhp;b.armor=100;b.pu=null;}if(k==='shield')b.inv=Math.max(b.inv||0,14);if(k==='speed')b.dspeed=(b.dspeed||1)*1.35;ok=true;if(b.name&&P&&Math.hypot(P.x-b.x,P.z-b.z)<25)say(b.name+' grabbed '+PUDEF[k].n.toLowerCase(),1.5);}
- else if(t==='gun'&&l.g&&!MUT.meleeonly){const cur=b.w[0];if(cur&&l.g.cat!=='melee'&&(l.g.lvl||0)>(cur.g.lvl||0)&&l.g.cat!=='pistol'){const nw=mkWeapon(l.g);nw.res=l.g.mag*3;b.w[0]=nw;b.cur=0;b.rel=0;if(b.gm)setGunMesh(b);ok=true;}}
+ else if(t==='gun'&&l.g&&!MUT.meleeonly){const cur=b.w[0];if(cur&&l.g.cat!=='melee'&&((l.g.lvl||0)>(cur.g.lvl||0)||(cur.ammo+cur.res<cur.g.mag*.7)||(l.fromP&&Math.random()<.5))&&l.g.cat!=='pistol'){const nw=mkWeapon(l.g);nw.res=l.g.mag*3;b.w[0]=nw;b.cur=0;b.rel=0;if(b.gm)setGunMesh(b);ok=true;}}
  if(ok){scene.remove(l.m);const i=FX.loot.indexOf(l);if(i>=0)FX.loot.splice(i,1);}
  return ok;
 }
@@ -6411,7 +6411,7 @@ function botWants(b,l){
  if(t==='armor')return b.armor<60;
  if(t==='ammo')return b.w.some(w=>w.g.cat!=='melee'&&w.res<w.g.mag*1.5);
  if(t.indexOf('pu_')===0)return true;
- if(t==='gun'){const cur=b.w[0];return !MUT.meleeonly&&l.g&&cur&&l.g.cat!=='melee'&&l.g.cat!=='pistol'&&(l.g.lvl||0)>(cur.g.lvl||0)+4;}
+ if(t==='gun'){const cur=b.w[0];return !MUT.meleeonly&&l.g&&cur&&l.g.cat!=='melee'&&l.g.cat!=='pistol'&&((l.g.lvl||0)>(cur.g.lvl||0)+1||cur.ammo+cur.res<cur.g.mag*.7||(l.fromP&&b.w.length>0));}
  return false;
 }
 function botSkills(b,dt){
@@ -6423,7 +6423,7 @@ function botSkills(b,dt){
  // look for loot to run to
  b.lootT=(b.lootT||0)-dt;
  if(b.lootT<=0){b.lootT=.6+Math.random()*.4;
-  if(!a.vis||b.hp<b.maxhp*.4){let best=null,bd=b.order&&b.order.k==='loot'?45:b.hp<b.maxhp*.5?30:20;
+  if(!a.vis||b.hp<b.maxhp*.4){let best=null,bd=b.order&&b.order.k==='loot'?45:b.hp<b.maxhp*.5?30:26;
    for(const l of FX.loot){if(l.type==='papkaha')continue;if(!botWants(b,l))continue;const d=Math.hypot(l.x-b.x,l.z-b.z);if(d<bd){bd=d;best=l;}}
    if(best){a.goal={x:best.x,z:best.z};a.goalT=1.5;}}
  }

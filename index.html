@@ -4958,7 +4958,7 @@ function overlap(x,y,z,r,h){
 }
 function pointSolid(x,y,z){
  const a=W.grid.get(gk(Math.floor(x/CELL),Math.floor(z/CELL)));
- if(y<W.floor)return true;
+ if(y<(DG.on?floorAt(x,z):W.floor))return true;
  if(!a)return false;
  for(let k=0;k<a.length;k++){const b=a[k];if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1)return true;}
  return false;
@@ -4978,7 +4978,8 @@ function moveBody(b,dt){
  let ny=b.y+b.vy*dt;b.onGround=false;
  hb=overlap(b.x,ny,b.z,BR,BH);
  if(hb){if(b.vy<0){ny=hb.y1;b.onGround=true;}else{ny=hb.y0-BH-.01;}b.vy=0;}
- if(ny<=W.floor){ny=W.floor;if(b.vy<0)b.vy=0;b.onGround=true;}
+ const _fl=DG.on?floorAt(b.x,b.z):W.floor;
+ if(ny<=_fl){ny=_fl;if(b.vy<0)b.vy=0;b.onGround=true;}
  b.y=ny;
  if(!b.onGround&&b.vy===0&&overlap(b.x,b.y-.06,b.z,BR,.05))b.onGround=true;
 }
@@ -5382,7 +5383,7 @@ function makeEggs(id){
  if(id==='base0'){
   // floating anti-gravity tree (Dig secret): shoot it and apples fall
   const m=new THREE.Group();bx(m,0,1.5,0,.7,3,.7,0x6a4a2a);bx(m,0,4,0,3.6,2.6,3.6,0x3a8a32);bx(m,0,5.6,0,2,1,2,0x4a9a3a);const x=-26,z=30,y0=6+2.6;m.position.set(x,y0,z);grp.add(m);
-  addEgg({type:'apples',x,z,y:y0,y0,r:3,hy:8,onHit:true,bob:true,mesh:m,fn:e=>{DIG.on=true;moundSpawn();eggMsg('The tree is defying gravity! Apples fall. Your bullets can mine blocks now.');e.apples=[];for(let i=0;i<8;i++){const a=new THREE.Mesh(BOX,mat(0xd02a2a));a.scale.set(.35,.35,.35);a.position.set(x+(Math.random()-.5)*4,y0+4,z+(Math.random()-.5)*4);grp.add(a);e.apples.push({m:a,vy:0,gy:6.2});}e.done=false;e.onHit=false;e.useKey=false;}});
+  addEgg({type:'apples',x,z,y:y0,y0,r:3,hy:8,onHit:true,bob:true,mesh:m,fn:e=>{DIG.on=true;dgStart();eggMsg('The tree is defying gravity! Apples fall. Your bullets can mine blocks now.');e.apples=[];for(let i=0;i<8;i++){const a=new THREE.Mesh(BOX,mat(0xd02a2a));a.scale.set(.35,.35,.35);a.position.set(x+(Math.random()-.5)*4,y0+4,z+(Math.random()-.5)*4);grp.add(a);e.apples.push({m:a,vy:0,gy:6.2});}e.done=false;e.onHit=false;e.useKey=false;}});
  }
  if(id==='city1'){
   // Apple and Dom Dom, the hidden guinea pigs in the park
@@ -6110,7 +6111,7 @@ function funSpawnOrb(){
 }
 function funTick(dt){
  if(MUT.regen&&P&&P.alive&&P.hp<P.maxhp)P.hp=Math.min(P.maxhp,P.hp+dt*3);
- NAV.calls=0;buildTick(dt);extrasTick(dt);weatherTick(dt);sunTick(dt);botChatTick(dt);emoteTick(dt);meleeTick(dt);
+ NAV.calls=0;buildTick(dt);extrasTick(dt);weatherTick(dt);sunTick(dt);botChatTick(dt);emoteTick(dt);digTick(dt);meleeTick(dt);
  if(!P)return;
  {const bo=document.getElementById('boss');if(bo){const bs=(MODE&&MODE.bosses||[]).filter(b=>b.alive);if(bs.length){bo.style.display='block';bo.innerHTML=bs.map(b=>'<div class="bn">'+b.name+'</div><div class="bbar"><i style="width:'+Math.max(0,b.hp/b.maxhp*100)+'%"></i></div>').join('');}else bo.style.display='none';}}
  if(MODE&&MODE.id==='zombie'&&lastOpts&&lastOpts.opts&&lastOpts.opts.waveGoal&&!MODE.over&&MODE.wave>=lastOpts.opts.waveGoal&&MODE.phase==='break'&&!ents.some(e=>e.zom&&e.alive)){const m=MISSIONS[lastOpts.opts.mission];SAVE.camp=Math.max(SAVE.camp||0,lastOpts.opts.mission+1);SAVE.xp+=m.xp;MODE.bonusTxt='Mission complete +'+m.xp+' XP. ';saveGame();endMatch(true,'Mission complete: '+m.n);}
@@ -6508,7 +6509,7 @@ function orderBrain(b,dt){
 
 // ===== Secrets: Base0 digger guns, Juggernaut sun explosion =====
 const DIG={on:false},SUN={n:0,done:false,t:0,rocks:[],spawnT:0};
-function eggs2Reset(){moundReset();DIG.on=false;SUN.n=0;SUN.done=false;SUN.t=0;SUN.rocks.forEach(r=>scene.remove(r.m));SUN.rocks=[];}
+function eggs2Reset(){dgReset();DIG.on=false;SUN.n=0;SUN.done=false;SUN.t=0;SUN.rocks.forEach(r=>scene.remove(r.m));SUN.rocks=[];}
 function mineAt(x,y,z){
  const H=W.half;if(Math.abs(x)>H-2.5||Math.abs(z)>H-2.5||y<.4)return false;
  const a=W.grid.get(gk(Math.floor(x/CELL),Math.floor(z/CELL)));if(!a)return false;
@@ -6543,7 +6544,7 @@ function mineAt(x,y,z){
 }
 function eggs2Ray(e,eye,d,tw,he,g){
  if(!e.isPlayer)return;
- if(DIG.on&&W.mapId==='base0'&&tw<g.rng&&!he){const mx=eye.x+d[0]*(tw+.12),my=eye.y+d[1]*(tw+.12),mz=eye.z+d[2]*(tw+.12);if(mineAt(mx,my,mz))moundMined(mx,my,mz);}
+ if(DIG.on&&W.mapId==='base0'&&tw<g.rng&&!he){const mx=eye.x+d[0]*(tw+.12),my=eye.y+d[1]*(tw+.12),mz=eye.z+d[2]*(tw+.12);if(!mineAt(mx,my,mz))digAt(mx,my,mz);}
  if(MODE&&MODE.id==='jugg'&&!SUN.done&&W.sky&&W.sky.userData.sun){
   const sd=W.theme.sunDir||[.45,.75,.3],l=Math.hypot(sd[0],sd[1],sd[2]);
   if((d[0]*sd[0]+d[1]*sd[1]+d[2]*sd[2])/l>.985){SUN.n++;
@@ -7071,42 +7072,53 @@ function vetEnd(win){
  vetSync();
 }
 
-// ===== Secret: Newton tree -> dig mound -> reach the Core -> unlocks Core Meltdown mode + The Core map =====
-const MOUND={on:false,cells:0,seen:{}};
-const MLAY=['Magma Core','Magma','Deep Stone','Stone','Stone','Dirt','Topsoil'];
+// ===== Secret chain: shoot the Newton tree (Base0) -> dig through the pit's rock into deep layers -> reach the Core -> unlocks Core Meltdown mode + The Core map =====
+// Underground: 10x10 columns of 2 m cells under the Base0 pit floor (y 0 down to -40). Cells only exist next to open air (made when a neighbour is mined).
+const DG={on:false,cells:new Map(),dug:new Set(),seen:{},done:false};
+const DGL=[[0,1,'Rock',0x8a8a92],[2,4,'Packed Clay',0xa8683a],[5,8,'Dark Stone',0x4e4e5a],[9,12,'Sandstone Strata',0xd0a868],[13,16,'Obsidian',0x2a2236],[17,18,'Magma Rock',0xe0541a],[19,19,'Core Floor',0xffe27a]];
 function secretOn(){return !!(SAVE.secret&&SAVE.secret.core);}
-function moundReset(){MOUND.on=false;MOUND.core=null;MOUND.seen={};}
-function moundSpawn(){
- if(MOUND.on||W.mapId!=='base0')return;MOUND.on=true;MOUND.seen={};
- const sp=randSpot(16,120),S=2,N=7,LV=7,x0=Math.round(sp.x/2)*2-N,z0=Math.round(sp.z/2)*2-N,y0=spawnY(sp.x,sp.z);
- MOUND.x0=x0;MOUND.z0=z0;MOUND.y0=y0;MOUND.cx=x0+N;MOUND.cz=z0+N;
- const cols=[0x3a8a3a,0x7a5230,0x8a8a90,0x7a7a82,0x5a5a62,0xb04a1a,0xffe27a],
-  lamb=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.5});
- const mats=[lamb(0x3a8a3a),lamb(0x7a5230),lamb(0x8a8a90),lamb(0x7a7a82),lamb(0x4a4a52),new THREE.MeshBasicMaterial({color:0xe0541a}),new THREE.MeshBasicMaterial({color:0xffe27a})];
- for(let i=0;i<N;i++)for(let k=0;k<N;k++)for(let j=0;j<LV;j++){
-  const bx=x0+i*S,bz=z0+k*S,by=y0+j*S;const edge=i===0||k===0||i===N-1||k===N-1;
-  const isCore=i===3&&k===3&&j===0;const bed=edge&&j<=3;
-  const box={x0:bx,x1:bx+S,y0:by,y1:by+S,z0:bz,z1:bz+S};if(bed)box.bed=true;if(isCore){box.core=true;MOUND.core=box;}
-  const lvl=LV-1-j;const mi=isCore?6:bed?4:lvl===0?0:lvl===1?1:lvl===2?2:lvl===3?3:lvl===4?4:5;
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(S,S,S),mats[mi]);mesh.position.set(bx+1,by+1,bz+1);mesh.castShadow=mesh.receiveShadow=true;(W.group||scene).add(mesh);
-  box.lay=j;addSolid(box);W.texBoxes.push({x0:bx,x1:bx+S,y0:by,y1:by+S,z0:bz,z1:bz+S,mesh,tw:S,th:S,mats:mats[mi]});}
- NAV.ref=null;MOUND.cells=N*N*LV;
- funBanner&&funBanner('SOMETHING ROSE FROM THE GROUND','Dig down to find the Core');
+function dgLayer(l){return DGL.find(q=>l>=q[0]&&l<=q[1])||DGL[0];}
+function dgCol(x,z){const i=Math.floor((x+10)/2),j=Math.floor((z+10)/2);return(i>=0&&i<10&&j>=0&&j<10)?[i,j]:null;}
+function floorAt(x,z){return DG.on&&dgCol(x,z)?-40:W.floor;}
+function rmSolid(b){const k=W.boxes.indexOf(b);if(k>=0)W.boxes.splice(k,1);for(const arr of W.grid.values()){const q=arr.indexOf(b);if(q>=0)arr.splice(q,1);}}
+let DGGEO=null,DGMAT={};
+function dgMake(i,j,l){
+ if(i<0||i>=10||j<0||j>=10||l<0||l>19)return;const key=i+','+j+','+l;if(DG.cells.has(key)||DG.dug.has(key))return;
+ if(!DGGEO)DGGEO=new THREE.BoxGeometry(2,2,2);const L=dgLayer(l);
+ if(!DGMAT[L[3]]){const glow=L[0]>=17;DGMAT[L[3]]=glow?new THREE.MeshBasicMaterial({color:L[3]}):new THREE.MeshLambertMaterial({color:L[3],emissive:L[3],emissiveIntensity:.35});}
+ const box={x0:-10+i*2,x1:-8+i*2,y0:-2*(l+1),y1:-2*l,z0:-10+j*2,z1:-8+j*2};if(l===19)box.bed=true;
+ const m=new THREE.Mesh(DGGEO,DGMAT[L[3]]);m.position.set(box.x0+1,box.y0+1,box.z0+1);m.receiveShadow=true;(W.group||scene).add(m);
+ addSolid(box);DG.cells.set(key,{box,mesh:m});
 }
-// called after a successful mine at point (x,y,z)
-function moundMined(x,y,z){
- if(!MOUND.on)return;
- if(x<MOUND.x0||x>MOUND.x0+14||z<MOUND.z0||z>MOUND.z0+14)return;
- const j=Math.floor((y-MOUND.y0)/2);if(j<0||j>6)return;const nm=MLAY[j];
- if(!MOUND.seen[j]){MOUND.seen[j]=1;addFeed('Layer reached: '+nm);bump('layers');}
- if(MOUND.core&&!pointSolid(MOUND.core.x0+1,MOUND.core.y0+1,MOUND.core.z0+1)&&!MOUND.done){MOUND.done=1;coreUnlock();}
+function dgStart(){
+ if(DG.on||W.mapId!=='base0')return;
+ // the little rock slab in the middle of the pit becomes the first rock layer
+ const sl=W.boxes.find(b=>b.x0===-1&&b.x1===1&&b.z0===-1&&b.z1===1&&b.y0===0&&b.y1<.5);if(sl){rmSolid(sl);const tb=W.texBoxes.find(q=>q.mesh&&Math.abs(q.x0+1)<.01&&Math.abs(q.x1-1)<.01&&Math.abs(q.y1-.3)<.01);if(tb){(W.group||scene).remove(tb.mesh);W.texBoxes.splice(W.texBoxes.indexOf(tb),1);}}
+ DG.on=true;DG.cells.clear();DG.dug.clear();DG.seen={};DG.done=false;
+ for(let i=0;i<10;i++)for(let j=0;j<10;j++)dgMake(i,j,0);
+ NAV.ref=null;
 }
+function digAt(x,y,z){
+ if(!DG.on)return false;const c=dgCol(x,z);if(!c||y>0)return false;const l=Math.floor(-y/2);if(l<0||l>19)return false;
+ const key=c[0]+','+c[1]+','+l,cell=DG.cells.get(key);if(!cell||cell.box.bed)return false;
+ rmSolid(cell.box);(W.group||scene).remove(cell.mesh);DG.cells.delete(key);DG.dug.add(key);
+ for(const [a,b,d] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])dgMake(c[0]+a,c[1]+b,l+d);
+ const L=dgLayer(l);if(!DG.seen[L[2]]){DG.seen[L[2]]=1;if(L[0]>0){addFeed('Layer reached: '+L[2]);bump('layers');}}
+ NAV.ref=null;impactFx(box_c(cell.box,0),box_c(cell.box,1),box_c(cell.box,2),[0,1,0]);debris(box_c(cell.box,0),box_c(cell.box,1),box_c(cell.box,2),dgLayer(l)[3],8,3);AU.smp('hit1',.4,0);
+ return true;
+}
+function box_c(b,k){return k===0?(b.x0+b.x1)/2:k===1?(b.y0+b.y1)/2:(b.z0+b.z1)/2;}
+function digTick(dt){
+ if(!DG.on||!P||!P.alive||DG.done)return;
+ if(P.y<-34){DG.done=true;coreUnlock();P.x=0;P.z=-4;P.y=spawnY(0,-4)+.2;P.vx=P.vy=P.vz=0;}
+}
+function dgReset(){DG.cells.forEach(c=>{if(c.mesh.parent)c.mesh.parent.remove(c.mesh);});DG.cells.clear();DG.dug.clear();DG.on=false;DG.seen={};DG.done=false;}
 function coreUnlock(){
  if(!SAVE.secret)SAVE.secret={};const first=!SAVE.secret.core;SAVE.secret.core=Date.now();saveGame();bump('coreFound');
- funBanner('YOU REACHED THE CORE',first?'Secret unlocked: Core Meltdown mode and The Core map':'The Core hums');AU.smp&&AU.smp('hg_badge',.8,0);
+ funBanner('YOU REACHED THE CORE',first?'Secret unlocked: Core Meltdown mode and The Core map':'The Core hums. You are pulled back up.');AU.smp&&AU.smp('hg_badge',.8,0);
 }
-BADGES.push({id:'b_core',n:'Core Diver',d:'Dig through the secret mound and reach the Core',s:'coreFound',g:1});
-BADGES.push({id:'b_layers',n:'Deep Digger',d:'Reach 20 mound layers',s:'layers',g:20});
+BADGES.push({id:'b_core',n:'Core Diver',d:'Dig down below the Base0 rock and reach the Core',s:'coreFound',g:1});
+BADGES.push({id:'b_layers',n:'Deep Digger',d:'Reach 20 underground layers',s:'layers',g:20});
 
 'use strict';
 // ===== Game modes =====

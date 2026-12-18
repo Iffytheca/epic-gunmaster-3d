@@ -6589,6 +6589,7 @@ function botSay(b,kind,extra){
  addFeed(b.name+': '+t);CH.t=4+Math.random()*4;b.chatT=25;
 }
 function botChatTick(dt){
+ botLeaveTick(dt);
  if(CH.t>0)CH.t-=dt;for(const b of ents){if(b.chatT>0)b.chatT-=dt;}
  if(!CH.start&&MODE&&!MODE.over&&MODE.t!==undefined){CH.start=true;setTimeout(()=>{const bs=ents.filter(e=>!e.isPlayer&&e.alive);if(bs.length&&MODE&&!MODE.over){CH.t=0;botSay(bs[Math.floor(Math.random()*bs.length)],'start');}},2500);}
 }
@@ -6847,6 +6848,8 @@ function botHuman(b,dt){
  if(b.hp<b.maxhp*.55&&!a.vis){const m=BLD.list.find(s=>s.type==='medic'&&!s.dead&&s.team===b.team&&Math.hypot(s.x-b.x,s.z-b.z)<35);if(m){a.goal={x:m.x+(Math.random()-.5)*2,z:m.z+(Math.random()-.5)*2};a.goalT=3;}}
  // switch to melee when an enemy is very close and the gun is dry
  const w=curW(b);if(a.tgt&&a.tgt.alive&&a.vis&&w&&w.g.cat!=='melee'&&w.ammo<=0&&w.res<=0&&Math.hypot(a.tgt.x-b.x,a.tgt.z-b.z)<4){const mi=b.w.findIndex(q=>q.g.cat==='melee');if(mi>=0&&b.cur!==mi)equipSlot(b,mi);}
+ botStreaks(b);
+ if(b.cash>=30&&!a.vis&&Math.random()<.15)botUpgrade(b);
  // spend money on cover and traps
  if(b.cash>=12){
   if(a.vis&&a.tgt&&b.hp<b.maxhp*.7&&Math.random()<.35)botBuild(b,b.cash>=20?'wall':'bags');
@@ -6879,6 +6882,37 @@ function upgradeMenu(){
 }
 addEventListener('keydown',e=>{if(e.repeat||(e.target&&e.target.tagName==='INPUT'))return;if(!running||!P)return;
  if(e.code==='KeyY')upgradeMenu();else if(e.code==='KeyT'&&!paused)ksUse();});
+
+// ===== Bots use upgrades, killstreak rewards, and can leave / rejoin like players =====
+const BLEAVE=['tdm','tvt','ctf','koth','army','dom','snipers','shotguns','blades','rockets'];
+function botUpgrade(b){
+ const w=curW(b);if(!w||w.g.cat==='melee')return false;
+ w.ul=w.ul||{d:0,m:0,r:0,l:0};
+ const opts=UPN.filter(u=>w.ul[u.k]<3&&(b.cash||0)>=u.c*(w.ul[u.k]+1));if(!opts.length)return false;
+ const u=opts[(Math.random()*opts.length)|0];b.cash-=u.c*(w.ul[u.k]+1);w.ul[u.k]++;
+ const ch=u.f(w.g);w.g=Object.assign({},w.g,ch);if(u.k==='m')w.ammo=Math.min(w.g.mag,w.ammo+1);
+ return true;
+}
+function botStreaks(b){
+ const s=b.streak||0;
+ if(s>=5&&!b.ks5){b.ks5=1;const t=b.ai.tgt;if(t&&t.alive)strikeStart(t.x,t.z,b);}
+ if(s>=7&&!b.ks7){b.ks7=1;b.inv=Math.max(b.inv,0);b.hp=b.maxhp;}
+ if(s>=10&&!b.ks10){b.ks10=1;EXT.dropT=0;}
+ if(s===0){b.ks5=b.ks7=b.ks10=0;}
+}
+function botLeaveTick(dt){
+ if(!MODE||MODE.over||!BLEAVE.includes(MODE.id))return;
+ for(const b of ents){
+  if(b.away>0){b.away-=dt;if(b.away<=0){b.away=0;b.name=gamertag();b.kills=0;b.deaths=0;b.streak=0;b.respT=0;b.tilt=0;addFeed(b.name+' joined the game');}}
+ }
+ EXT.lvT=(EXT.lvT===undefined?40:EXT.lvT)-dt;if(EXT.lvT>0)return;EXT.lvT=35+Math.random()*50;
+ const c=ents.filter(e=>!e.isPlayer&&!e.alive&&!e.away&&e.team>0&&!e.isBoss&&!e.isDino&&!e.sentry&&e.respT>0&&e.respT<1e8);
+ if(!c.length)return;
+ const rq=c.find(e=>e.tilt)||c[(Math.random()*c.length)|0];if(!rq.tilt&&Math.random()<.5)return;
+ const r=['gtg','brb','my game crashed','lag, bye','this is not fun','i quit'];
+ addFeed(rq.name+': '+r[(Math.random()*r.length)|0]);addFeed(rq.name+' left the game');
+ rq.away=20+Math.random()*40;rq.respT=1e9;
+}
 
 'use strict';
 // ===== Game modes =====

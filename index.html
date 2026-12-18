@@ -7577,7 +7577,13 @@ function shopDraw(){
  UI.show(h,false);
 }
 function shopBuy(i){const its=SHOP.items();const it=its[i];if(!it)return;if(!it.free&&(P.cash||0)<it.c)return;if(!it.free)P.cash-=it.c;it.f();AU.click();if(it.once){SHOP.items=(f=>()=>f().filter(x=>!x.once||true))(SHOP.items);}shopDraw();}
-function shopGo(){UI.hide();paused=false;lockPointer();const g=SHOP.go;SHOP.go=null;if(g)g();}
+let SHOPTMR=null;
+function shopAuto(sec){
+ clearInterval(SHOPTMR);let t=sec;const g=SHOP.go,base=SHOP.goLabel;
+ SHOPTMR=setInterval(()=>{if(SHOP.go!==g||!g){clearInterval(SHOPTMR);return;}t--;SHOP.goLabel=base+' ('+t+')';if(t<=0){clearInterval(SHOPTMR);shopGo();return;}shopDraw();},1000);
+ SHOP.goLabel=base+' ('+t+')';shopDraw();
+}
+function shopGo(){clearInterval(SHOPTMR);UI.hide();paused=false;lockPointer();const g=SHOP.go;SHOP.go=null;if(g)g();}
 // ---- common helpers ----
 function randSpot(minSpawn,tries){
  for(let i=0;i<(tries||60);i++){const x=(Math.random()-.5)*(W.half*2-12),z=(Math.random()-.5)*(W.half*2-12);if(nearSpawn(x,z,minSpawn||8))continue;const y=spawnY(x,z);if(overlap(x,y+.2,z,.9,1.8))continue;return {x,z,y};}
@@ -7643,7 +7649,8 @@ function newModes(id,M){
   };
   M.guards=0;
   M.openPrep=()=>{
-   shopOpen('Prepare the defense','Wave 1 starts when you press go. Use Z and X in the field to build walls and traps.',M.shopItems,'Start wave 1',()=>{M.phase='break';M.pt=2;});
+   shopOpen('Prepare the defense','Wave 1 starts when you press go, or on its own when the timer ends. Use Z and X in the field to build walls and traps.',M.shopItems,'Start wave 1',()=>{M.phase='break';M.pt=2;});
+   shopAuto(25);
   };
   M.shopItems=()=>[
    {t:'Guard',d:'A friendly soldier defends the core',c:60,f:()=>{const b=mkEnt({name:'Guard '+(++M.guards),team:1,cteam:1});setupBot(b,3,0);b.guard=true;b.maxhp=160;b.hp=160;b.armor=40;respawn(b);b.x=M.core.x+(Math.random()-.5)*8;b.z=M.core.z+(Math.random()-.5)*8;b.y=M.core.y+1;}},
@@ -7667,7 +7674,7 @@ function newModes(id,M){
    if(M.toSpawn<=0&&foes.length===0){
     cashAdd(40+M.wave*8);P.hp=Math.min(P.maxhp,P.hp+40);c.hp=Math.min(c.max,c.hp+60);P.w.forEach(w=>{w.res=Math.max(w.res,w.g.mag*3);});
     if(M.wave>=M.goalWave){endMatch(true,'Core defended! '+M.goalWave+' waves cleared');return;}
-    M.phase='shop';shopOpen('Wave '+M.wave+' clear','Spend cash on guards and repairs.',M.shopItems,'Start wave '+(M.wave+1),()=>{M.phase='break';M.pt=2;});}
+    M.phase='shop';shopOpen('Wave '+M.wave+' clear','Spend cash on guards and repairs.',M.shopItems,'Start wave '+(M.wave+1),()=>{M.phase='break';M.pt=2;});shopAuto(20);}
   };
   M.hud=()=>['BASE DEFENSE  Wave '+M.wave+' / '+M.goalWave,'Core '+Math.max(0,Math.round(M.core?M.core.hp:0))+' / '+(M.core?M.core.max:0)+'   Cash $'+Math.floor(P.cash||0)];
  }

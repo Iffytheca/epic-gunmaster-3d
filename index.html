@@ -4543,6 +4543,8 @@ const MODES=[
  {id:'hide',name:'Hide and Seek',desc:'Hiders are disguised as crates. Find them with limited ammo and scans.',teams:0},
  {id:'coremelt',name:'Core Meltdown',desc:'Secret. Lava rises from below. Last one standing on high ground wins.',teams:0,secret:true},
  {id:'payload',name:'Payload Escort',desc:'Push the cart to the end while the enemy team tries to stop you.',teams:2},
+ {id:'potato',name:'Hot Potato Bomb',desc:'One fighter holds a bomb with a fuse. Shoot or touch someone to pass it on. Last one alive wins.',teams:0},
+ {id:'tower',name:'Tower Siege',desc:'Attackers climb the tower to capture the flag on top. Defenders hold the top for 5 minutes.',teams:2},
  {id:'sandbox',name:'Sandbox',desc:'Free play. B enemy bot, N ally bot, V clear, L loot gun. Infinite ammo.',teams:0},
  {id:'duel',name:'Duel vs Boss',desc:'One on one against a tough bot. First to 3 rounds.',teams:0,rounds:1}
 ];
@@ -5570,6 +5572,51 @@ function mapGen2(id,R,T,H,walls){
  W.flags={a:{x:0,z:-44},b:{x:0,z:44}};W.sites=[{x:-22,z:-8,n:'A'},{x:22,z:8,n:'B'}];W.zone={x:0,z:0,r:9};
 }
 
+// ===== Haunted Forest (and later maps) =====
+MAPS2.hauntwood={n:'Haunted Forest',d:'A creepy dead forest in thick fog, with an abandoned house, a ruined hall, graves and glowing lanterns.',t:{sky:0x141c24,fog:0x1e2a30,ground:0x2a3626,night:1,amb:.85,sun:.22,fogN:6,fogF:62},wc:0x3a3a34,wh:2,bc:[0x4a4036],roof:0x2a2620,nb:0,tr:[['pine',26]],rk:14,extra:'hauntwood'};
+MAPS.push({id:'hauntwood',name:MAPS2.hauntwood.n,desc:MAPS2.hauntwood.d});
+const _mapGen2=mapGen2;
+mapGen2=function(id,R,T,H,walls){
+ _mapGen2(id,R,T,H,walls);
+ if(id==='hauntwood')hauntExtra(R,H);
+};
+function hauntExtra(R,H){
+ const free=(m)=>{for(let i=0;i<40;i++){const x=(R()-.5)*(H*2-14),z=(R()-.5)*(H*2-14);if(nearSpawn(x,z,m||6)||Math.hypot(x,z)<5)continue;if(overlap(x,.2,z,m||2,.8))continue;return [x,z];}return null;};
+ const many=(n,f)=>{for(let i=0;i<n;i++){const p=free(3);if(p)f(p[0],p[1],i);}};
+ const wood=0x2e241a,dkwood=0x3a2e22;
+ // abandoned house: broken roof, boarded windows, porch
+ {const hx=-24,hz=12;W.noDeco=true;room(hx,hz,11,9,3.6,0x56493a,['s'],false,0x2a2620);W.noDeco=false;
+  blk(hx-5.5,3.6,hz-4.5,hx-1,4.4,hz+.5,0x2a2620);blk(hx+1,3.6,hz-4.5,hx+5.5,4.1,hz-1,0x2a2620);// half a roof
+  blk(hx-1.5,0,hz+4.5,hx+1.5,.35,hz+6.5,wood);blk(hx-2.6,0,hz+6.5,hx+2.6,.3,hz+7.4,dkwood);// porch
+  for(const s of[-1,1])blk(hx+s*2.4-.12,0,hz+6.6,hx+s*2.4+.12,2.6,hz+6.9,dkwood);
+  blk(hx-3,.6,hz-1,hx-1.2,1.2,hz+1,wood);blk(hx+2,0,hz-3,hx+4,1,hz-1.6,wood);// dusty bed and table
+  glow(hx,1.4,hz-1,.5,.6,.5,0x88ffaa);
+  for(let k=0;k<6;k++)blk(hx-6.5-R()*3,0,hz+7+k*1.1,hx-6.3-R()*3,1.1,hz+7.2+k*1.1,dkwood);}
+ // ruined hall: tall, open on top, big gaps
+ {const bx0=22,bz0=-16;W.noDeco=true;room(bx0,bz0,18,12,6,0x4a463e,['n','s','e'],false,0x2a2620);W.noDeco=false;
+  blk(bx0-9,6,bz0-6,bx0-2,6.8,bz0-5,0x2a2620);blk(bx0+3,6,bz0+5,bx0+9,6.8,bz0+6,0x2a2620);
+  for(let k=-2;k<=2;k++){blk(bx0+k*3-.4,0,bz0-1,bx0+k*3+.4,5.2,bz0+1,0x3a362e);}
+  blk(bx0-6,0,bz0-5.5,bx0+6,1.1,bz0-4,0x3a2e22);blk(bx0-8,0,bz0+1,bx0-5,1.5,bz0+4,0x3a362e);
+  glow(bx0,4,bz0,.5,.5,.5,0xff9040);
+  blk(bx0-1,0,bz0+6.1,bx0+1,.3,bz0+9,0x3a362e);}
+ // dead trees
+ many(90,(x,z)=>{const h=4+R()*5;blk(x-.22,0,z-.22,x+.22,h,z+.22,0x2a2218);
+  for(let k=0;k<3;k++){const a=R()*6.28,l=1.2+R()*1.6,by=h*(.5+k*.18);const dx=Math.cos(a)*l,dz=Math.sin(a)*l;
+   blk(x+Math.min(0,dx)-.07,by,z+Math.min(0,dz)-.07,x+Math.max(0,dx)+.07,by+.18,z+Math.max(0,dz)+.07,0x2a2218,false);}});
+ // stumps and logs
+ many(22,(x,z)=>{blk(x-.5,0,z-.5,x+.5,.7,z+.5,0x3a2e22);});
+ many(14,(x,z)=>{const L=R()<.5;blk(x-(L?2:.4),0,z-(L?.4:2),x+(L?2:.4),.8,z+(L?.4:2),0x33281c);});
+ // graveyard
+ {const gx=-8,gz=-26;for(let i=0;i<14;i++){const x=gx+(i%5)*2.4+(R()-.5)*.6,z=gz+((i/5)|0)*2.6;const h=.9+R()*.7;blk(x-.4,0,z-.15,x+.4,h,z+.15,0x6a6e70);blk(x-.3,h,z-.15,x+.3,h+.2,z+.15,0x6a6e70);}
+  blk(gx-1.5,0,gz-2,gx+11,.9,gz-1.7,0x3a362e);blk(gx-1.5,0,gz-2,gx-1.2,.9,gz+9,0x3a362e);}
+ // lanterns that glow green, broken fences, eyes in the dark
+ many(16,(x,z)=>{blk(x-.06,0,z-.06,x+.06,2,z+.06,0x2a2a2a);blk(x-.25,2,z-.25,x+.25,2.5,z+.25,0x88ffaa,false);glow(x,2.25,z,.8,.5,.8,0x66ff99);});
+ many(20,(x,z)=>{const L=R()<.5;for(let k=0;k<3;k++){const ox=L?k*1.2:0,oz=L?0:k*1.2;blk(x+ox-.07,0,z+oz-.07,x+ox+.07,1.2,z+oz+.07,dkwood);}blk(x-.05,.8,z-.05,x+(L?2.4:.05),.95,z+(L?.05:2.4),dkwood);});
+ many(18,(x,z)=>{const y=2+R()*2;glow(x-.2,y,z,.12,.08,.1,0xff3a2a);glow(x+.2,y,z,.12,.08,.1,0xff3a2a);});
+ // low mist patches
+ many(24,(x,z)=>{blk(x-3,.02,z-2,x+3,.05,z+2,0x364246,false);});
+}
+
 'use strict';
 // ===== Audio + effects =====
 const AU={ctx:null,vol:.6,init(){if(this.ctx)return;try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();const l=this.ctx.createBuffer(1,this.ctx.sampleRate,this.ctx.sampleRate),d=l.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.noise=l;this.buf={};this.played=0;for(const k in SNDB){try{const bin=atob(SNDB[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);this.ctx.decodeAudioData(u.buffer,b=>{this.buf[k]=b;},()=>{});}catch(e){}}}catch(e){}},
@@ -5693,6 +5740,8 @@ function startReload(e){const w=curW(e);if(MUT.infammo&&e.isPlayer)return;if(!w|
 function addFeed(t){killfeed.push({t,life:5});if(killfeed.length>5)killfeed.shift();}
 function damage(v,amt,att,head,wname){
  if(!v.alive||v.inv>0)return;
+ if(MODE&&MODE.dmgMul)amt*=MODE.dmgMul;
+ if(MODE&&MODE.onHit&&att&&att!==v)MODE.onHit(att,v);
  if(v.veh){vehDamage(v.veh,amt*(v.veh.type==='tank'?.35:.9),att);return;}
  if(att&&att.isPlayer===false&&att.diffDmg)amt*=att.diffDmg;
  if(v.isDino)amt*=.4;
@@ -7563,7 +7612,7 @@ function showCampaign(){
 }
 
 // ===== New modes: Roguelike Run, Base Defense, Hide and Seek, Payload Escort =====
-const NEWM=['rogue','defense','hide','payload','coremelt'];
+const NEWM=['rogue','defense','hide','payload','coremelt','potato','tower'];
 // ---- shared between-wave shop overlay ----
 const SHOP={items:null,go:null,title:'',sub:''};
 function shopOpen(title,sub,itemsFn,goLabel,onGo){
@@ -7609,6 +7658,7 @@ const PERKS=[
  {id:'rich',n:'Treasure Hunter',d:'+30% cash from kills',f:p=>p.rg.cashx*=1.3}
 ];
 function newModes(id,M){
+ if(id==='potato'||id==='tower'){potatoTower(id,M);return;}
  if(id==='rogue'){
   M.surv=true;M.noRespawn=true;M.wave=0;M.pt=3;M.phase='break';M.toSpawn=0;M.spT=0;M.goalWave=12;M.info='Roguelike Run: survive '+M.goalWave+' waves. Pick a perk after each wave.';
   M.init=()=>{P.rg={dmg:1,spd:1,vamp:0,regen:0,rel:1,crit:0,cashx:1,armW:0,nadeW:0};P.cash=(P.cash||0)+60;};
@@ -7744,6 +7794,73 @@ function newModes(id,M){
 }
 function FXring(x,y,z){const r=new THREE.Mesh(new THREE.RingGeometry(.5,.8,32),new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.8,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(x,y+.2,z);scene.add(r);let s=1;const iv=setInterval(()=>{s+=2.2;r.scale.setScalar(s);r.material.opacity-=.04;if(r.material.opacity<=.02){clearInterval(iv);scene.remove(r);}},40);}
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&running&&!paused&&MODE&&MODE.id==='hide'&&(!e.target||e.target.tagName!=='INPUT'))MODE.scan();});
+
+// ===== Hot Potato Bomb and Tower Siege =====
+function potatoTower(id,M){
+ if(id==='potato'){
+  M.noRespawn=true;M.resp=1e9;M.hold=null;M.fuse=18;M.pcd=0;M.start=2.5;M.rd=0;M.dmgMul=.15;M.ball=null;M.beep=0;
+  M.info='Hot Potato Bomb: whoever holds the bomb must shoot or touch someone to pass it on. When the fuse ends, the holder is out. Last one alive wins.';
+  M.setBall=e=>{if(M.ball&&M.ball.parent)M.ball.parent.remove(M.ball);M.ball=null;if(e&&e.mesh&&!e.isPlayer){const b=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshBasicMaterial({color:0xff4422}));b.position.y=2.7;e.mesh.add(b);M.ball=b;}};
+  M.give=e=>{M.hold=e;M.pcd=1.2;M.setBall(e);if(e.isPlayer){say('YOU HAVE THE BOMB! Shoot or touch someone',2.5);AU.tone(300,.3,.4,'square');}else addFeed(e.name+' has the bomb');};
+  M.pass=(a,b)=>{if(!b.alive||M.pcd>0)return;M.give(b);M.fuse=Math.max(M.fuse,6);addFeed(a.name+' passed the bomb to '+b.name);};
+  M.onHit=(att,v)=>{if(att===M.hold&&v.alive)M.pass(att,v);};
+  M.onKill=(a,v)=>{v.respT=1e9;if(M.hold===v){M.setBall(null);M.hold=null;}};
+  M.goal=b=>{const h=M.hold;const c=Math.max(8,W.half-6);
+   if(!h||!h.alive)return {x:(Math.random()-.5)*c*1.6,z:(Math.random()-.5)*c*1.6};
+   if(h===b){let t=null,d=1e9;for(const e of ents){if(e===b||!e.alive)continue;const q=Math.hypot(e.x-b.x,e.z-b.z);if(q<d){d=q;t=e;}}return t?{x:t.x,z:t.z}:{x:0,z:0};}
+   const dx=b.x-h.x,dz=b.z-h.z,l=Math.hypot(dx,dz)||1;
+   return {x:Math.max(-c,Math.min(c,b.x+dx/l*14)),z:Math.max(-c,Math.min(c,b.z+dz/l*14))};};
+  M.tick=dt=>{
+   const al=ents.filter(e=>e.alive);
+   if(!P.alive){endMatch(false,'You were blown up. Last round survivors: '+al.length);return;}
+   if(al.length<=1){const w=al[0];endMatch(w===P,w===P?'You are the last one alive!':(w?w.name:'Nobody')+' wins');return;}
+   M.pcd-=dt;
+   if(!M.hold||!M.hold.alive){M.start-=dt;if(M.start<=0){M.give(al[(Math.random()*al.length)|0]);}return;}
+   const h=M.hold;M.fuse-=dt;
+   if(M.pcd<=0){for(const e of al){if(e!==h&&Math.hypot(e.x-h.x,e.z-h.z)<1.8&&Math.abs(e.y-h.y)<2){M.pass(h,e);break;}}}
+   if(M.ball){const k=Math.max(.3,M.fuse/12);M.ball.material.color.setHex(Math.sin(M.t*(6+10/k))>0?0xff4422:0xffd040);M.ball.scale.setScalar(1+.15*Math.sin(M.t*12));}
+   if(M.fuse<5){M.beep-=dt;if(M.beep<=0){M.beep=.5;AU.tone(h.isPlayer?900:600,.08,.2,'square');}}
+   if(M.fuse<=0){FXring(h.x,h.y,h.z);try{AU.tone(110,.5,.6,'sawtooth');}catch(e){}
+    addFeed(h.isPlayer?'You blew up':h.name+' blew up');h.inv=0;M.setBall(null);M.hold=null;damage(h,1e6,null,false,'bomb');
+    M.rd++;M.fuse=Math.max(7,18-M.rd*1.4);M.start=2.5;}
+  };
+  M.hud=()=>{const al=ents.filter(e=>e.alive).length;const h=M.hold;return ['HOT POTATO  Round '+(M.rd+1)+'   Alive '+al,h?(h===P?'YOU HAVE THE BOMB  ':h.name+' has the bomb  ')+Math.max(0,M.fuse).toFixed(1)+' s':'Bomb arming...'];};
+ }
+ else if(id==='tower'){
+  M.tl=300;M.resp=4;M.cap=0;M.capMax=14;M.info='Tower Siege: attackers climb either staircase and hold the flag on top. Defenders keep them off for 5 minutes.';
+  M.init=()=>{
+   let tx=0,tz=0;for(let i=0;i<30;i++){const x=i?(Math.random()-.5)*50:0,z=i?(Math.random()-.5)*30:0;if(!overlap(x,.3,z,9,2.5)&&!overlap(x+10,.3,z,2,2.5)&&!overlap(x-10,.3,z,2,2.5)){tx=x;tz=z;break;}}
+   const y0=W.floor||0;const TG=new THREE.Group();(W.group||scene).add(TG);W.props.push(TG);
+   const tb=(x0,y0,z0,x1,y1,z1,col,solid)=>{const m=new THREE.Mesh(BOX,mat(col));m.scale.set(x1-x0,y1-y0,z1-z0);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);TG.add(m);if(solid!==false)addSolid({x0,y0,z0,x1,y1,z1});};
+   const stairsT=(x,z,dir,steps,col,w,h0)=>{for(let i=0;i<steps;i++){const hh=h0+(i+1)*.5,o=i*.9;let A,B,C,D;if(dir===1){A=x-o-.9;B=x-o;}else{A=x+o;B=x+o+.9;}C=z-w/2;D=z+w/2;tb(A,h0,C,B,hh,D,col);}};M.tx=tx;M.tz=tz;M.ty=y0+6;
+   tb(tx-4,y0,tz-4,tx+4,y0+6,tz+4,0x7a7a84);tb(tx-4.2,y0+5.6,tz-4.2,tx+4.2,y0+6,tz+4.2,0x5a5a66);
+   stairsT(tx+4+10.8,tz,1,12,0x8a8a92,3,y0);stairsT(tx-4-10.8,tz,0,12,0x8a8a92,3,y0);
+   const pc=0x4a4a54,t=y0+6;
+   tb(tx-4,t,tz-4,tx+4,t+.9,tz-3.6,pc);tb(tx-4,t,tz+3.6,tx+4,t+.9,tz+4,pc);
+   for(const s of[-1,1]){tb(s>0?tx+3.6:tx-4,t,tz-4,s>0?tx+4:tx-3.6,t+.9,tz-1.6,pc);tb(s>0?tx+3.6:tx-4,t,tz+1.6,s>0?tx+4:tx-3.6,t+.9,tz+4,pc);}
+   tb(tx-2.6,t,tz-2.4,tx-1.4,t+1.1,tz-1,0x6a4a2a);tb(tx+1.4,t,tz+1,tx+2.6,t+1.1,tz+2.4,0x6a4a2a);
+   tb(tx-.08,t,tz-.08,tx+.08,t+5,tz+.08,0xcccccc);tb(tx+.08,t+3.6,tz-.04,tx+1.5,t+4.8,tz+.04,0xff3a3a,false);
+   M.flag=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,30,8,1,true),new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:.3}));M.flag.position.set(tx,t+15,tz);(W.group||scene).add(M.flag);if(typeof TMPM!=='undefined')TMPM.push(M.flag);
+   for(const e of ents)if(e.alive)M.respawnHook(e);
+  };
+  M.respawnHook=e=>{if(M.ty===undefined||!e.alive)return;
+   if(e.team===2){e.x=M.tx+(Math.random()-.5)*6;e.z=M.tz+(Math.random()-.5)*6;e.y=M.ty+.2;e.vy=0;return;}
+   for(let k=0;k<12;k++){const sx=Math.random()<.5?1:-1,x=M.tx+sx*(19+Math.random()*9),z=M.tz+(Math.random()-.5)*16,y=spawnY(x,z);if(Math.abs(x)<W.half-3&&Math.abs(z)<W.half-3&&!overlap(x,y+.3,z,.5,1.8)){e.x=x;e.z=z;e.y=y;e.vy=0;break;}}};
+  M.onKill=(a,v)=>{v.respT=M.resp;};
+  M.goal=b=>{if(b.team===1||(b.team===2&&b.y<M.ty-2)){if(b.y<M.ty-1.5){const fx=M.tx+(b.x>M.tx?15.5:-15.5);if(b.y<.9&&Math.hypot(b.x-fx,b.z-M.tz)>3.5)return {x:fx,z:M.tz};return {x:M.tx+(b.x>M.tx?5:-5),z:M.tz};}return {x:M.tx+(Math.random()-.5)*3,z:M.tz+(Math.random()-.5)*3};}return {x:M.tx+(Math.random()-.5)*7,z:M.tz+(Math.random()-.5)*7,hold:1};};
+  M.tick=dt=>{
+   if(M.ty===undefined)return;
+   M.tl-=dt;let a=0,d=0;
+   for(const e of ents){if(e.alive&&!e.isPlayer&&e.team===1&&e.y>.3&&e.y<M.ty-.8&&Math.abs(e.z-M.tz)<2.4){const ax=Math.abs(e.x-M.tx);if(ax>4.2&&ax<15.6){e.x+=(e.x>M.tx?-1:1)*dt*2.8;e.z+=(M.tz-e.z)*dt*2;}}}
+   for(const e of ents){if(!e.alive||e.y<M.ty-1.2)continue;const q=Math.hypot(e.x-M.tx,e.z-M.tz);if(q<3.8){e.team===1?a++:d++;}}
+   if(a>0&&d===0)M.cap=Math.min(M.capMax,M.cap+dt*(1+Math.min(2,a-1)*.5));else if(a===0)M.cap=Math.max(0,M.cap-dt*.5);
+   M.flag.material.color.setHex(a>0&&d===0?0x44ff66:d>0&&a>0?0xff4444:0xffd84a);
+   if(M.cap>=M.capMax){endMatch(P.team===1,P.team===1?'The tower flag was captured!':'The attackers took the tower');return;}
+   if(M.tl<=0)endMatch(P.team===2,P.team===2?'You held the tower':'Time up: the defenders held the tower');
+  };
+  M.hud=()=>['TOWER SIEGE  Capture '+Math.round(M.cap/M.capMax*100)+'%',fmt(Math.max(0,M.tl))+'   '+(P.team===1?'Attack: reach the top':'Defend the top')];
+ }
+}
 
 'use strict';
 // ===== Menus =====
@@ -8028,7 +8145,7 @@ function startMatch(modeId,mapId,opts){
  if(modeId==='dino100')nb=100;if(modeId==='infect')nb=14;if(modeId==='tvt')nb=Math.max(11,n*2-1);if(modeId==='army')nb=23;
  if(modeId==='bomb'){nb=9;MODE.atk=(opts.side==='def')?2:1;}
  if(modeId==='duel')nb=1;
- if(SURVM.includes(modeId)||modeId==='sandbox'||modeId==='defense'||modeId==='hide')nb=0;if(modeId==='payload')nb=Math.max(10,n*2-2);if(modeId==='disaster')nb=6;
+ if(SURVM.includes(modeId)||modeId==='sandbox'||modeId==='defense'||modeId==='hide')nb=0;if(modeId==='payload'||modeId==='tower')nb=Math.max(10,n*2-2);if(modeId==='potato')nb=Math.max(7,n);if(modeId==='disaster')nb=6;
  if(modeId==='gungame'||modeId==='lms')nb=Math.max(3,n);if(modeId==='jugg')nb=Math.max(7,n);
  const allies=T2?(modeId==='mission'?0:modeId==='dino100'?nb-1:modeId==='infect'?nb-2:Math.floor(nb/2)):0;if(modeId==='mission')nb=MISSIONS[(opts&&opts.mission)||0].bots;
  for(let i=0;i<nb;i++){

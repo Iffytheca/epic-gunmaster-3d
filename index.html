@@ -4571,6 +4571,7 @@ const MAPS=[
  {id:'manor',name:'Hollow Manor',desc:'Spooky mansion with halls, a graveyard and dead trees.'}
 ];
 const MUTS=[
+ {id:'endless',n:'Endless Match',d:'The match never ends: no timer, no score limit. Leave from the pause menu. Works in team and point modes.'},
  {id:'lowgrav',n:'Low Gravity',d:'Float and jump high'},{id:'speed',n:'Speed Up',d:'Everyone moves 50% faster'},{id:'slowmo',n:'Slow Motion',d:'The game runs at 65% speed'},
  {id:'bigbots',n:'Giant Bots',d:'Bots are 40% bigger'},{id:'tinybots',n:'Tiny Bots',d:'Bots are small and hard to hit'},{id:'meleeonly',n:'Melee Only',d:'Guns are locked, swing your weapon'},
  {id:'infammo',n:'Infinite Ammo',d:'Never reload'},{id:'fastreload',n:'Quick Hands',d:'Reload 3x faster'},{id:'noradar',n:'No Radar',d:'Radar is switched off'},
@@ -5577,11 +5578,18 @@ MAPS2.hauntwood={n:'Haunted Forest',d:'A creepy dead forest in thick fog, with a
 MAPS.push({id:'hauntwood',name:MAPS2.hauntwood.n,desc:MAPS2.hauntwood.d});
 MAPS2.base1={n:'Base 1',d:'The first Dig to the Core meadow: a wide grass plain with chunky blocky trees, the red-roofed shop stall with its shopkeeper, and the red and white rocket.',t:{sky:0x87ceeb,fog:0xcfe8f4,ground:0x4a9638,amb:1.1,sun:1,fogN:70,fogF:210},wc:0x3f7a30,wh:2,bc:[0x8a5a30],roof:0xb02a2a,nb:0,tr:[],rk:0,extra:'base1'};
 MAPS.push({id:'base1',name:MAPS2.base1.n,desc:MAPS2.base1.d});
+MAPS2.farmbase={n:'Animal Farm Base',d:'The Base 1 meadow turned into a farm: a big red barn, silo, windmill, fenced pens with animals, haystacks, a pond and crop rows.',t:{sky:0x8fd0f0,fog:0xd4ecf4,ground:0x5aa63e,amb:1.1,sun:1,fogN:70,fogF:210},wc:0x8a6a3a,wh:1.5,bc:[0x8a5a30],roof:0xb02a2a,nb:0,tr:[],rk:0,extra:'farmbase'};
+MAPS2.skyisles={n:'Upper World',d:'A sea of clouds with grassy sky islands each reached by its own stairs. Fight high or low.',t:{sky:0x7ec8ff,fog:0xdff2ff,ground:0xcfe0f2,amb:1.25,sun:1.1,fogN:60,fogF:220},wc:0xd8ecff,wh:1.5,bc:[0x8a5a30],roof:0xb02a2a,nb:0,tr:[],rk:0,extra:'skyisles'};
+MAPS2.basenight={n:'Base at Night',d:'The Base 1 meadow after dark: a campfire, glowing lanterns, a lit shop stall and a big moon.',t:{sky:0x070b1c,fog:0x0c1226,ground:0x1f4a22,night:1,amb:.95,sun:.28,fogN:14,fogF:95},wc:0x1c3a1a,wh:2,bc:[0x8a5a30],roof:0xb02a2a,nb:0,tr:[],rk:0,extra:'basenight'};
+['farmbase','skyisles','basenight'].forEach(k=>MAPS.push({id:k,name:MAPS2[k].n,desc:MAPS2[k].d}));
 const _mapGen2=mapGen2;
 mapGen2=function(id,R,T,H,walls){
  _mapGen2(id,R,T,H,walls);
  if(id==='hauntwood')hauntExtra(R,H);
  if(id==='base1')base1Extra(R,H);
+ if(id==='farmbase')farmExtra(R,H);
+ if(id==='skyisles')skyExtra(R,H);
+ if(id==='basenight')nightExtra(R,H);
 };
 function hauntExtra(R,H){
  const free=(m)=>{for(let i=0;i<40;i++){const x=(R()-.5)*(H*2-14),z=(R()-.5)*(H*2-14);if(nearSpawn(x,z,m||6)||Math.hypot(x,z)<5)continue;if(overlap(x,.2,z,m||2,.8))continue;return [x,z];}return null;};
@@ -5620,7 +5628,7 @@ function hauntExtra(R,H){
  many(24,(x,z)=>{blk(x-3,.02,z-2,x+3,.05,z+2,0x364246,false);});
 }
 
-function base1Extra(R,H){
+function base1Extra(R,H,night){
  const clear=(x,z)=>(x>6&&x<30&&z>-6&&z<13);
  // chunky trees like the first game: thick trunk with two leaf blocks
  let n=0;for(let i=0;i<400&&n<90;i++){const x=(R()-.5)*(H*2-10),z=(R()-.5)*(H*2-10);if(clear(x,z)||nearSpawn(x,z,6)||Math.hypot(x,z)<4||overlap(x,.2,z,2,.8))continue;n++;
@@ -5642,7 +5650,68 @@ function base1Extra(R,H){
   blk(rx-.9,4.7,rz-.9,rx+.9,5.3,rz+.9,0xd02a2a,false);blk(rx-.6,5.3,rz-.6,rx+.6,5.9,rz+.6,0xd02a2a,false);blk(rx-.3,5.9,rz-.3,rx+.3,6.5,rz+.3,0xd02a2a,false);
   glow(rx,3,rz+.78,.6,.6,.1,0x4fa8ff);}
  // soft cloud blocks high up
- for(let i=0;i<14;i++){const x=(R()-.5)*H*2.4,z=(R()-.5)*H*2.4,y=32+R()*14;blk(x-6,y,z-3,x+6,y+2,z+3,0xffffff,false);blk(x-3.5,y+2,z-2,x+3.5,y+3.6,z+2,0xffffff,false);}
+ if(!night)for(let i=0;i<14;i++){const x=(R()-.5)*H*2.4,z=(R()-.5)*H*2.4,y=32+R()*14;blk(x-6,y,z-3,x+6,y+2,z+3,0xffffff,false);blk(x-3.5,y+2,z-2,x+3.5,y+3.6,z+2,0xffffff,false);}
+}
+
+function nightExtra(R,H){
+ base1Extra(R,H,true);
+ // moon and stars
+ blk(-30,52,-80,-18,64,-78,0xfff4d0,false);glow(-24,58,-79,16,16,2,0xfff4d0);
+ for(let i=0;i<40;i++){const x=(R()-.5)*160,z=-70-R()*20,y=30+R()*40;glow(x,y,z,.5,.5,.5,0xffffff);}
+ // campfire at (6,8)
+ {const fx=6,fz=8;for(let k=0;k<6;k++){const a=k*1.047;blk(fx+Math.cos(a)*1.4-.45,0,fz+Math.sin(a)*1.4-.45,fx+Math.cos(a)*1.4+.45,.5,fz+Math.sin(a)*1.4+.45,0x6a6a6a,false);}
+  blk(fx-.7,0,fz-.15,fx+.7,.35,fz+.15,0x5d3d22,false);blk(fx-.15,0,fz-.7,fx+.15,.35,fz+.7,0x5d3d22,false);blk(fx-.35,.35,fz-.35,fx+.35,1.2,fz+.35,0xff7a1a,false);blk(fx-.2,1.2,fz-.2,fx+.2,1.7,fz+.2,0xffd040,false);glow(fx,.9,fz,1.4,1.4,1.4,0xff8a2a);
+  for(const [a,b] of[[-3,0],[3,0],[0,3]])blk(fx+a-.6,0,fz+b-.35,fx+a+.6,.55,fz+b+.35,0x5d3d22);}
+ // lantern posts around the meadow
+ for(let i=0;i<22;i++){const x=(R()-.5)*(H*2-16),z=(R()-.5)*(H*2-16);if(nearSpawn(x,z,6)||Math.hypot(x,z)<4||overlap(x,.2,z,1,.8))continue;blk(x-.07,0,z-.07,x+.07,2.2,z+.07,0x3a2a1a);blk(x-.25,2.2,z-.25,x+.25,2.7,z+.25,0xffd070,false);glow(x,2.45,z,.9,.6,.9,0xffd070);}
+ glow(16,2.2,3.5,5,.6,3.6,0xffc060);glow(23.5,6.2,3.5,1.5,1.5,1.5,0x88aaff);
+}
+function farmExtra(R,H){
+ const free=(m)=>{for(let i=0;i<40;i++){const x=(R()-.5)*(H*2-14),z=(R()-.5)*(H*2-14);if(nearSpawn(x,z,m||6)||Math.hypot(x,z)<5)continue;if(overlap(x,.2,z,m||2,.8))continue;return [x,z];}return null;};
+ const many=(n,f,m)=>{for(let i=0;i<n;i++){const p=free(m||3);if(p)f(p[0],p[1],i);}};
+ // barn at (-22,-4): hollow, big door south, gambrel roof
+ {const bx0=-22,bz0=-4;W.noDeco=true;room(bx0,bz0,12,16,5,0xb03a2a,['s','n'],false,0x6a2a1a);W.noDeco=false;
+  blk(bx0-6.2,5,bz0-8.2,bx0+6.2,5.6,bz0+8.2,0x6a2a1a);blk(bx0-4.6,5.6,bz0-8.2,bx0+4.6,6.8,bz0+8.2,0x6a2a1a);blk(bx0-2.4,6.8,bz0-8.2,bx0+2.4,7.8,bz0+8.2,0x6a2a1a);
+  blk(bx0-3,0,bz0-6,bx0-1,1.4,bz0-4,0xd8b860);blk(bx0+1,0,bz0-6,bx0+3,1.4,bz0-4,0xd8b860);blk(bx0-1,1.4,bz0-5.5,bx0+1,2.4,bz0-4.5,0xd8b860);}
+ // silo
+ {const sx=-34,sz=10;blk(sx-2.2,0,sz-2.2,sx+2.2,10,sz+2.2,0xc8c8cc);blk(sx-1.6,10,sz-1.6,sx+1.6,11.5,sz+1.6,0x8a8a92);blk(sx-1,11.5,sz-1,sx+1,12.4,sz+1,0x6a6a72);}
+ // windmill
+ {const wx=30,wz=-24;blk(wx-1.8,0,wz-1.8,wx+1.8,8,wz+1.8,0xe8dcc0);blk(wx-1.4,8,wz-1.4,wx+1.4,9.4,wz+1.4,0x8a2a2a);const cx=wx,cy=8.4,cz=wz+2.1;
+  blk(cx-.35,cy-.35,cz-.1,cx+.35,cy+.35,cz+.5,0x5d3d22,false);blk(cx-.2,cy-5.5,cz+.4,cx+.2,cy+5.5,cz+.6,0xf2ead8,false);blk(cx-5.5,cy-.2,cz+.4,cx+5.5,cy+.2,cz+.6,0xf2ead8,false);}
+ // pens with animals
+ const pen=(cx,cz,w,d)=>{for(let x=cx-w/2;x<=cx+w/2;x+=1.5){blk(x-.07,0,cz-d/2-.07,x+.07,1.1,cz-d/2+.07,0x6a4a2a);blk(x-.07,0,cz+d/2-.07,x+.07,1.1,cz+d/2+.07,0x6a4a2a);}
+  for(let z=cz-d/2;z<=cz+d/2;z+=1.5){blk(cx-w/2-.07,0,z-.07,cx-w/2+.07,1.1,z+.07,0x6a4a2a);blk(cx+w/2-.07,0,z-.07,cx+w/2+.07,1.1,z+.07,0x6a4a2a);}
+  blk(cx-w/2,.75,cz-d/2-.04,cx+w/2,.9,cz-d/2+.04,0x7a5a34,false);blk(cx-w/2,.75,cz+d/2-.04,cx+w/2,.9,cz+d/2+.04,0x7a5a34,false);blk(cx-w/2-.04,.75,cz-d/2,cx-w/2+.04,.9,cz+d/2,0x7a5a34,false);blk(cx+w/2-.04,.75,cz-d/2,cx+w/2+.04,.9,cz+d/2,0x7a5a34,false);
+  blk(cx-w/2+.1,0,cz-d/2+.1,cx+w/2-.1,.03,cz+d/2-.1,0x7a6a3a,false);};
+ const pens=[[10,-22,12,9,'pig'],[26,-8,12,9,'cow'],[10,22,12,9,'sheep']];
+ for(const [cx,cz,w,d,k] of pens){pen(cx,cz,w,d);
+  for(let i=0;i<4;i++){const ax=cx+(R()-.5)*(w-3),az=cz+(R()-.5)*(d-3);const col=k==='pig'?0xf0a0b0:k==='cow'?(i%2?0xf2f2f2:0x4a3a2a):0xf4f0e8;const L=k==='cow'?1.8:1.3,Wd=k==='cow'?.9:.7,Hh=k==='cow'?.9:.6;
+   blk(ax-Wd/2,.45,az-L/2,ax+Wd/2,.45+Hh,az+L/2,col,false);blk(ax-.3,.5,az-L/2-.6,ax+.3,1.1,az-L/2,col,false);for(const [lx,lz] of[[-1,-1],[1,-1],[-1,1],[1,1]])blk(ax+lx*Wd*.35-.1,0,az+lz*L*.32-.1,ax+lx*Wd*.35+.1,.45,az+lz*L*.32+.1,tint(col,.7),false);
+   addSolid({x0:ax-Wd/2,y0:0,z0:az-L/2-.6,x1:ax+Wd/2,y1:.45+Hh,z1:az+L/2});}}
+ // hay bales, crop rows, pond, trees
+ many(14,(x,z)=>{blk(x-.8,0,z-.55,x+.8,1,z+.55,0xd8b860);blk(x-.75,.05,z-.1,x+.75,.15,z+.1,0xb89840,false);});
+ for(let r=0;r<5;r++){const z0=24+r*2.2;for(let x=-40;x<-8;x+=1.3)blk(x,0,z0,x+.5,.5+(r%3)*.3,z0+.5,[0x3a8a2a,0x4aa03a,0xd0a020][r%3],false);}
+ blk(-20,-.02,-30,-8,.04,-20,0x3a78c0,false);glow(-14,.05,-25,12,.05,10,0x4a98e0);
+ many(26,(x,z)=>{const h=3+R()*3;blk(x-.35,0,z-.35,x+.35,h,z+.35,0x5d3d22);blk(x-1.7,h-.7,z-1.7,x+1.7,h+1.9,z+1.7,0x2f7a2a,false);blk(x-1.1,h+1.9,z-1.1,x+1.1,h+3.7,z+1.1,0x3f9a34,false);addSolid({x0:x-1.7,y0:h-.7,z0:z-1.7,x1:x+1.7,y1:h+1.9,z1:z+1.7});},4);
+ // wagon
+ {const wx=2,wz=-12;blk(wx-1.3,.5,wz-.9,wx+1.3,1.1,wz+.9,0x7a5a34);for(const [a,b] of[[-1.1,-.95],[1.1,-.95],[-1.1,.95],[1.1,.95]])blk(wx+a-.35,0,wz+b-.08,wx+a+.35,.7,wz+b+.08,0x3a2a1a,false);}
+}
+function skyExtra(R,H){
+ const isl=[[0,0,10,11],[-24,-18,8,9],[26,-16,7,12],[-26,20,9,8],[24,22,8,10],[0,-34,6,13],[0,34,6,14]];
+ // island: grass top slab, dirt belly stepping down, stairs from the clouds
+ for(const [cx,cz,r,y] of isl){const w=r,t=y;
+  blk(cx-w,t-1.2,cz-w,cx+w,t,cz+w,0x6aa83e);blk(cx-w*.8,t-3.2,cz-w*.8,cx+w*.8,t-1.2,cz+w*.8,0x7a5a34);blk(cx-w*.5,t-5,cz-w*.5,cx+w*.5,t-3.2,cz+w*.5,0x6a4a2a);blk(cx-w*.25,t-6.4,cz-w*.25,cx+w*.25,t-5,cz+w*.25,0x5a3a22);
+  // stairs from the cloud floor to the island rim (one side each), placed outside
+  const steps=Math.round(t*2);
+  blk(cx-1.6,0,cz+w+.0,cx+1.6,.05,cz+w+.01,0xffffff,false);
+  const sx=cx+w+.9*steps,sz=cz;
+  // stairs run -x from the far side toward the island edge, rising to island height
+  for(let i=0;i<steps;i++){const hh=(i+1)*.5,o=i*.9;blk(cx+w+(steps-1-i)*.9,0,cz-1.5,cx+w+(steps-i)*.9,hh,cz+1.5,0xcfc2a8);}
+  // cover on top
+  for(let k=0;k<4;k++){const x=cx+(R()-.5)*(w*1.3),z=cz+(R()-.5)*(w*1.3);const s=.7+R()*.8;blk(x-s,t,z-s,x+s,t+s*1.6,z+s,k%2?0x8a8a92:0x6a4a2a);}
+  const x=cx+(R()-.5)*w,z=cz+(R()-.5)*w;blk(x-.3,t,z-.3,x+.3,t+2.6,z+.3,0x5d3d22);blk(x-1.5,t+2.2,z-1.5,x+1.5,t+4.3,z+1.5,0x2f7a2a,false);}
+ // cloud puffs floating around
+ for(let i=0;i<24;i++){const x=(R()-.5)*H*2.2,z=(R()-.5)*H*2.2,y=2+R()*22;blk(x-3,y,z-2,x+3,y+1.4,z+2,0xffffff,false);blk(x-1.8,y+1.4,z-1.2,x+1.8,y+2.4,z+1.2,0xffffff,false);}
 }
 
 'use strict';
@@ -5828,7 +5897,7 @@ function aimDir(e,spread){
 function muzzlePos(e){const cp=Math.cos(e.pitch);const fx=-Math.sin(e.yaw),fz=-Math.cos(e.yaw);const rx=Math.cos(e.yaw),rz=-Math.sin(e.yaw);
  const L=e.isPlayer?.8:.9;return new THREE.Vector3(e.x+fx*L*cp+rx*.2,eyeY(e)-.18+Math.sin(e.pitch)*L,e.z+fz*L*cp+rz*.2);}
 function tryFire(e){
- if(e.veh&&(e.veh.type==='tank'||e.veh.type==='heli'))return vehFire(e);
+ if(e.veh&&(e.veh.type==='tank'||e.veh.type==='heli'||e.veh.d.mount))return vehFire(e);
  const w=curW(e);if(!w||e.cd>0||e.rel>0||!e.alive)return false;const g=w.g;if(MODE&&MODE.peace)return false;if(MUT.meleeonly&&g.cat!=='melee')return false;if(MUT.infammo&&e.isPlayer&&g.cat!=='melee'){w.ammo=g.mag;w.res=g.mag*4;}if(MODE&&MODE.inf&&e.isPlayer&&g.cat!=='melee'){w.ammo=g.mag;w.res=g.mag*4;}
  if(g.cat==='melee'){doMelee(e,w);return true;}
  if(w.ammo<=0){if(w.res>0)startReload(e);else if(e.isPlayer){AU.click();e.cd=.3;}return false;}
@@ -6331,18 +6400,18 @@ function heliStep(v,dt,thr,steer,climb){
  if(v.alt<=0&&v.vy<0){v.vy=0;v.sp*=.97;}
 }
 function vehFire(e){
- const v=e.veh;if(!v||(v.type!=='tank'&&v.type!=='heli'))return false;if(v.cd>0)return false;v.cd=v.type==='heli'?.9:2.2;
+ const v=e.veh;if(!v||(v.type!=='tank'&&v.type!=='heli'&&!v.d.mount))return false;if(v.cd>0)return false;if(v.d.mount)return mountAttack(e,v);v.cd=v.type==='heli'?.9:2.2;
  const d=aimDir(e,0.4),mx=v.x+d[0]*3.4,my=v.y+2.1+d[1]*3.4,mz=v.z+d[2]*3.4;
  launch(e,v.type==='heli'?{kind:'rocket',dmg:95,rad:5,name:'Heli Rocket'}:{kind:'rocket',dmg:140,rad:6.5,name:'Tank Shell'},{x:mx,y:v.type==='heli'?v.y+.4+d[1]*3.4:my,z:mz},d);
  AU.shot({cat:'launcher'},0);AU.boom(40);shake=Math.max(shake,.5);return true;
 }
-function enterVeh(v){AU.smp('hg_car_start',.7);bump('drove');P.veh=v;v.ai=false;v.driver=P;P.mesh&&(P.mesh.visible=false);say('Driving the '+v.d.name+'. W/S drive, A/D steer, E to get out'+(v.type==='tank'?', click to fire':v.type==='heli'?'. Space up, Shift or C down, click to fire rockets':''),4);}
-function exitVeh(){const v=P.veh;if(!v)return;P.veh=null;v.driver=null;v.ai=true;v.sp=0;const a=v.h+Math.PI/2;let ex=v.x+Math.cos(a)*(v.d.r+1.2),ez=v.z-Math.sin(a)*(v.d.r+1.2);if(overlap(ex,v.y+.2,ez,.4,1.8)){ex=v.x;ez=v.z;}P.x=ex;P.z=ez;P.y=spawnY(ex,ez);P.vx=P.vz=0;}
+function enterVeh(v){AU.smp('hg_car_start',.7);bump('drove');P.veh=v;v.ai=false;v.driver=P;P.mesh&&(P.mesh.visible=false);say(v.d.mount?'Riding the '+v.d.name+'. W/S move, A/D steer, click to attack, E to get off':'Driving the '+v.d.name+'. W/S drive, A/D steer, E to get out'+(v.type==='tank'?', click to fire':v.type==='heli'?'. Space up, Shift or C down, click to fire rockets':''),4);}
+function exitVeh(){const v=P.veh;if(!v)return;P.veh=null;v.driver=null;v.ai=!v.d.mount;v.sp=0;const a=v.h+Math.PI/2;let ex=v.x+Math.cos(a)*(v.d.r+1.2),ez=v.z-Math.sin(a)*(v.d.r+1.2);if(overlap(ex,v.y+.2,ez,.4,1.8)){ex=v.x;ez=v.z;}P.x=ex;P.z=ez;P.y=spawnY(ex,ez);P.vx=P.vz=0;}
 function driveVeh(e,dt){
  const v=e.veh;
  const thr=(keys.KeyW?1:0)-(keys.KeyS?1:0),st=(keys.KeyA?1:0)-(keys.KeyD?1:0);
  if(v.type==='heli')heliStep(v,dt,thr,st,(keys.Space?1:0)-((keys.ShiftLeft||keys.KeyC)?1:0));else vehStep(v,dt,thr,st);
- e.x=v.x;e.z=v.z;e.y=v.y;e.vx=e.vz=0;e.vy=0;e.onGround=true;
+ e.x=v.x;e.z=v.z;e.y=v.y+(v.d.ry||0);e.vx=e.vz=0;e.vy=0;e.onGround=true;
  if(v.cd>0)v.cd-=dt;
  if(Math.abs(v.sp)>4&&!v.d.fly)vehCrush(v,dt,e);
  if(keys.KeyE){keys.KeyE=false;if(v.alt>3)say('Land first (hold Shift or C to go down)',2);else exitVeh();}
@@ -6406,10 +6475,10 @@ function botVehTick(dt){
  }
 }
 function vehTick(dt){
- if(!P)return;botVehTick(dt);
+ if(!P)return;botVehTick(dt);mountTick(dt);
  for(let i=VEH.length-1;i>=0;i--){const v=VEH[i];
   if(v.ai)vehAI(v,dt);
-  v.g.position.set(v.x,v.y,v.z);v.g.rotation.y=v.h;
+  v.g.position.set(v.x,v.y+(v.g.userData.bob||0),v.z);v.g.rotation.y=v.h;
   if(v.g.userData.rotor){const on=v.alt>.3||v.driver||v.ai;v.rotSp=((v.rotSp||0)+((on?28:0)-(v.rotSp||0))*Math.min(1,dt*1.5));v.g.userData.rotor.rotation.y+=v.rotSp*dt;if(v.g.userData.tail)v.g.userData.tail.rotation.x+=v.rotSp*dt;}
   const T=v.g.userData.turret;if(T){const ty=P.veh===v?P.yaw:(v.tur!==undefined?v.tur:v.h);T.rotation.y=ty-v.h;}
  }
@@ -6418,9 +6487,9 @@ function vehTick(dt){
   if(best){keys.KeyE=false;enterVeh(best);}
  }
  if(MODE&&MODE.id==='sandbox'){if((keys.KeyJ||keys.KeyK||keys.KeyU||keys.KeyI||keys.KeyO)&&!vehTick.k){vehTick.k=1;const type=keys.KeyK?'tank':keys.KeyU?'truck':keys.KeyI?'heli':keys.KeyO?'bike':'jeep';const x=P.x-Math.sin(P.yaw)*7,z=P.z-Math.cos(P.yaw)*7;if(vehFreeAt(x,z,2.2,2.2)){const v=spawnVehicle(type,x,z,P.yaw,P.team,false);v.ai=false;}}if(!keys.KeyJ&&!keys.KeyK&&!keys.KeyU&&!keys.KeyI&&!keys.KeyO)vehTick.k=0;}
- if(P.veh&&!P.alive){const v=P.veh;P.veh=null;v.driver=null;v.ai=true;}
+ if(P.veh&&!P.alive){const v=P.veh;P.veh=null;v.driver=null;v.ai=!v.d.mount;}
  const pe=document.getElementById('prompt');
- if(P.alive&&!P.veh&&!lootPromptOn){let n=null,bd=4.5;for(const v of VEH){if(v.team!==P.team&&v.team!==0)continue;const d=Math.hypot(v.x-P.x,v.z-P.z);if(d<bd){bd=d;n=v;}}if(n){pe.textContent='Press E to drive the '+n.d.name;vehPrompt=true;}else if(vehPrompt){pe.textContent='';vehPrompt=false;}}
+ if(P.alive&&!P.veh&&!lootPromptOn){let n=null,bd=4.5;for(const v of VEH){if(v.team!==P.team&&v.team!==0)continue;const d=Math.hypot(v.x-P.x,v.z-P.z);if(d<bd){bd=d;n=v;}}if(n){pe.textContent='Press E to '+(n.d.mount?'ride':'drive')+' the '+n.d.name;vehPrompt=true;}else if(vehPrompt){pe.textContent='';vehPrompt=false;}}
  else if(vehPrompt&&P.veh){pe.textContent='';vehPrompt=false;}
 }
 let vehPrompt=false;
@@ -7294,6 +7363,57 @@ function moteTick(dt){
   if(m.position.y<.3)m.position.y=.3;if(m.position.y>6)m.position.y=6;m.rotation.y+=dt*.5;}
 }
 
+// ===== Rideable animal mounts: pig, horse, chicken, cow, elephant, T-rex =====
+// They reuse the vehicle system: walk up and press E, W/S move, A/D steer, click to attack.
+const MOUNTS={
+ pig:{hp:140,max:9,rev:4,r:.9,h:1.6,ry:1.3,name:'Pig',steer:1.4,atk:18,rng:2.2,cd:.7},
+ horse:{hp:240,max:18,rev:5,r:1.1,h:2.3,ry:2.0,name:'Horse',steer:1.3,atk:30,rng:2.8,cd:.9},
+ chicken:{hp:70,max:11,rev:4,r:.8,h:1.8,ry:1.6,name:'Giant Chicken',steer:1.7,atk:12,rng:2.0,cd:.45},
+ cow:{hp:280,max:8,rev:4,r:1.2,h:2.2,ry:1.9,name:'Cow',steer:1,atk:35,rng:2.6,cd:1},
+ elephant:{hp:900,max:8.5,rev:4,r:2.1,h:4,ry:3.8,name:'Elephant',steer:.8,atk:70,rng:4.2,cd:1.4},
+ trex:{hp:1100,max:14,rev:5,r:2,h:4,ry:3.6,name:'T-Rex',steer:1.1,atk:95,rng:4.5,cd:1.2}
+};
+for(const k in MOUNTS)MOUNTS[k].mount=k,VTYPES[k]=MOUNTS[k];
+function mountMesh(type){
+ const G=new THREE.Group(),legs=[];G.userData.legs=legs;
+ const leg=(x,z,lh,lw,col,ph)=>{const g=new THREE.Group();g.position.set(x,lh,z);bx(g,0,-lh/2,0,lw,lh,lw,col);G.add(g);legs.push({g,ph});};
+ const four=(w,d,lh,lw,col)=>{const x=w*.32,z=d*.34;leg(-x,-z,lh,lw,col,0);leg(x,z,lh,lw,col,0);leg(x,-z,lh,lw,col,Math.PI);leg(-x,z,lh,lw,col,Math.PI);};
+ if(type==='pig'){const c=0xf0a0b0,d=.55;
+  four(1.1,1.7,.5,.28,0xe08a9c);bx(G,0,.5+.4,0,1.1,.8,1.7,c);bx(G,0,.5+.5,-1.1,.8,.7,.7,c);bx(G,0,.5+.38,-1.5,.45,.3,.2,0xffc0cc);bx(G,-.2,.5+.82,-1.1,.2,.22,.1,0xe08a9c);bx(G,.2,.5+.82,-1.1,.2,.22,.1,0xe08a9c);bx(G,-.12,.5+.55,-1.46,.08,.08,.08,0x222222);bx(G,.12,.5+.55,-1.46,.08,.08,.08,0x222222);bx(G,0,.5+.6,.95,.12,.12,.3,0xe08a9c);}
+ else if(type==='horse'){const c=0x8a5a30,m=0x2a1a10;
+  four(.8,2.0,1.1,.26,0x6a4220);bx(G,0,1.1+.45,0,.8,.9,2.0,c);bx(G,0,1.1+.9,-.95,.38,.9,.45,c);bx(G,0,1.1+1.5,-1.2,.42,.45,.85,c);bx(G,0,1.1+1.28,-1.4,.3,.2,.3,0x3a2414);bx(G,-.12,1.1+1.82,-1.1,.1,.2,.1,c);bx(G,.12,1.1+1.82,-1.1,.1,.2,.1,c);bx(G,0,1.1+1.55,-.95,.1,.7,.2,m);bx(G,0,1.1+.7,1.15,.14,.8,.2,m);bx(G,0,1.1+.9,-.1,.8,.12,.5,0x4a2a1a);bx(G,-.2,1.1+1.55,-1.46,.06,.06,.06,0x111111);bx(G,.2,1.1+1.55,-1.46,.06,.06,.06,0x111111);}
+ else if(type==='chicken'){const c=0xf8f8f0;
+  leg(-.2,0,.9,.14,0xe8b020,0);leg(.2,0,.9,.14,0xe8b020,Math.PI);bx(G,0,.9+.55,0,1.2,1.1,1.3,c);bx(G,0,.9+1.2,-.65,.55,.7,.55,c);bx(G,0,.9+1.45,-.9,.2,.18,.45,0xe8a020);bx(G,0,.9+1.7,-.6,.14,.3,.4,0xd02a2a);bx(G,0,.9+1.1,-.93,.1,.2,.1,0xd02a2a);bx(G,-.62,.9+.6,0,.14,.7,.9,0xe8e8e0);bx(G,.62,.9+.6,0,.14,.7,.9,0xe8e8e0);bx(G,0,.9+.9,.75,.5,.8,.2,0xdcdcd0);bx(G,-.16,.9+1.35,-.95,.07,.07,.07,0x111111);bx(G,.16,.9+1.35,-.95,.07,.07,.07,0x111111);}
+ else if(type==='cow'){const c=0xf2f2f2,sp=0x2a2420;
+  four(1.2,2.2,.9,.3,0xe0e0e0);bx(G,0,.9+.6,0,1.2,1.2,2.2,c);bx(G,0,.9+.8,-1.4,.75,.75,.75,c);bx(G,0,.9+.6,-1.75,.5,.35,.15,0xf0b0b0);bx(G,-.32,.9+1.25,-1.5,.1,.3,.1,0xe8dcc0);bx(G,.32,.9+1.25,-1.5,.1,.3,.1,0xe8dcc0);bx(G,-.18,.9+1.05,-1.78,.08,.08,.06,0x111111);bx(G,.18,.9+1.05,-1.78,.08,.08,.06,0x111111);bx(G,-.62,.9+.75,.1,.04,.5,.6,sp);bx(G,.62,.9+.4,-.4,.04,.5,.5,sp);bx(G,0,.9+1.22,.4,.6,.04,.6,sp);bx(G,0,.9-.05,.7,.5,.2,.5,0xf0b0b0);bx(G,0,.9+.9,1.2,.1,.8,.1,0x2a2420);}
+ else if(type==='elephant'){const c=0x8a8a92;
+  four(2.3,3.4,1.6,.7,0x7a7a82);bx(G,0,1.6+1.1,0,2.4,2.2,3.4,c);bx(G,0,1.6+1.5,-2.2,1.5,1.6,1.5,c);bx(G,-1.1,1.6+1.5,-1.9,.15,1.3,1.4,0x9a8a92);bx(G,1.1,1.6+1.5,-1.9,.15,1.3,1.4,0x9a8a92);
+  bx(G,0,1.6+1.1,-3.1,.5,1.0,.5,c);bx(G,0,1.6+.4,-3.15,.4,.9,.45,c);bx(G,0,1.6-.1,-3.0,.35,.5,.5,c);bx(G,-.4,1.6+.7,-3.0,.14,.14,.9,0xf2ead8);bx(G,.4,1.6+.7,-3.0,.14,.14,.9,0xf2ead8);bx(G,-.5,1.6+1.9,-2.95,.1,.1,.06,0x111111);bx(G,.5,1.6+1.9,-2.95,.1,.1,.06,0x111111);bx(G,0,1.6+1.2,1.8,.14,1.3,.14,0x6a6a72);bx(G,0,1.6+2.25,-.2,1.4,.18,1.4,0xaa3a3a);}
+ else if(type==='trex'){const c=0x4a7a3a,b=0x7aa05a;
+  leg(-.6,.2,1.9,.7,0x3a6a2a,0);leg(.6,.2,1.9,.7,0x3a6a2a,Math.PI);bx(G,0,1.9+.9,.3,1.5,1.7,2.8,c);bx(G,0,1.9+.2,.3,1.1,.5,2.2,b);
+  bx(G,0,1.9+1.9,-1.4,1.1,1.0,1.1,c);bx(G,0,1.9+1.75,-2.3,1.0,.9,1.1,c);bx(G,0,1.9+1.28,-2.2,.9,.3,1.0,0x3a6a2a);for(let i=-2;i<=2;i++)bx(G,i*.16,1.9+1.45,-2.82,.08,.18,.06,0xf2ead8);bx(G,-.35,1.9+2.2,-1.9,.12,.12,.12,0xe8c020);bx(G,.35,1.9+2.2,-1.9,.12,.12,.12,0xe8c020);
+  bx(G,0,1.9+1.2,2.0,1.0,1.0,1.8,c);bx(G,0,1.9+1.0,3.2,.7,.7,1.6,c);bx(G,0,1.9+.9,4.3,.4,.4,1.2,c);bx(G,-.7,1.9+1.0,-.9,.25,.25,.7,c);bx(G,.7,1.9+1.0,-.9,.25,.25,.7,c);for(let i=0;i<4;i++)bx(G,0,1.9+1.85,.9-i*.7,.18,.24,.3,0x2a4a1a);}
+ G.traverse(o=>{if(o.isMesh)o.castShadow=true;});return G;
+}
+{const _vm=vehMesh;vehMesh=function(type,team){return MOUNTS[type]?mountMesh(type):_vm(type,team);};}
+function mountAttack(e,v){
+ const d=v.d;v.cd=d.cd;const fx=-Math.sin(v.h),fz=-Math.cos(v.h);let hit=0;
+ for(const t of ents){if(!t.alive||t===e||!isEnemy(e,t))continue;const dx=t.x-v.x,dz=t.z-v.z,q=Math.hypot(dx,dz);if(q>d.rng+.6||(dx*fx+dz*fz)/(q||1)<.2||Math.abs(t.y-v.y)>3)continue;damage(t,d.atk,e,false,d.name);hit++;}
+ v.atkT=.25;AU.tone(v.type==='trex'?90:v.type==='elephant'?120:200,.15,.3,'sawtooth');if(hit||v.type==='trex'||v.type==='elephant')shake=Math.max(shake,.25);return true;
+}
+function mountTick(dt){
+ if(MODE&&!MODE.mountsDone&&running&&!['hide','duel','mission','coremelt','dino100','defense'].includes(MODE.id)){
+  MODE.mountsDone=true;
+  for(const type of Object.keys(MOUNTS)){const d=MOUNTS[type];for(let k=0;k<40;k++){const x=(Math.random()-.5)*(W.half*2-16),z=(Math.random()-.5)*(W.half*2-16);if(nearSpawn(x,z,12)||!vehFreeAt(x,z,d.r+.5,d.h))continue;const v=spawnVehicle(type,x,z,Math.random()*6.28,0,false);v.ai=false;break;}}
+ }
+ for(const v of VEH){const L=v.g.userData.legs;if(!L)continue;
+  v.ph=(v.ph||0)+Math.abs(v.sp)*dt*1.5;const amp=Math.min(.85,Math.abs(v.sp)*.13);
+  for(const l of L)l.g.rotation.x=Math.sin(v.ph+l.ph)*amp;
+  v.g.userData.bob=Math.abs(Math.sin(v.ph))*.06*Math.min(1,Math.abs(v.sp)/3);
+  if(v.atkT>0){v.atkT-=dt;v.g.rotation.x=-.15*(v.atkT/.25);}else v.g.rotation.x=0;
+ }
+}
+
 'use strict';
 // ===== Game modes =====
 let MODE=null,msgT=0,msgTxt='',flashT=0;
@@ -7323,8 +7443,10 @@ function respawn(e,keepW){
 function aliveCount(team){return ents.filter(e=>e.alive&&e.team===team).length;}
 function teamName(t){return t===1?'BLUE':t===2?'RED':'';}
 function randSite(){return W.sites[Math.floor(Math.random()*W.sites.length)];}
+const ENDLESS_OK=['tdm','tvt','ctf','koth','dom','army','snipers','shotguns','blades','rockets','jugg','vip','infect'];
 function endMatch(win,text){
- if(MODE.over)return;MODE.over=true;MODE.win=win;MODE.endText=text;cashWin(win);botChatEnd();emoteAll(win);vetEnd(win);AU.smp(win?'hg_win':'hg_lose',.7);
+ if(MODE.over)return;
+ if(MUT.endless&&ENDLESS_OK.includes(MODE.id)&&!MODE.forceEnd)return;MODE.over=true;MODE.win=win;MODE.endText=text;cashWin(win);botChatEnd();emoteAll(win);vetEnd(win);AU.smp(win?'hg_win':'hg_lose',.7);
  bump('matches');if(win){bump('wins');bump('win_'+MODE.id);if(MODE.id==='army')bump('armyWins');if(MODE.id==='disaster')bump('disWins');}
  let xp=20+P.kills*8+(P.hs||0)*4+(win?100:0);const _mx=(MUT.bonusxp?2:1);
  if(MODE.surv)xp=20+P.kills*8+MODE.wave*25;
@@ -7585,7 +7707,7 @@ function nearSite(e){for(const s of W.sites)if(Math.hypot(e.x-s.x,e.z-s.z)<5)ret
 function plantBomb(s){const B=MODE.bomb;if(B.planted)return;B.planted=true;B.t=40;B.x=B.carrier?B.carrier.x:s.x;B.z=B.carrier?B.carrier.z:s.z;B.y=B.carrier?B.carrier.y:spawnY(s.x,s.z);B.carrier=null;MODE.hold=0;
  const m=new THREE.Group();bx(m,-.18,.12,0,.34,.2,.5,0xd8c9a0);bx(m,.18,.12,0,.34,.2,.5,0xd8c9a0);bx(m,0,.07,0,.04,.05,.54,0x555555);bx(m,0,.26,0,.5,.1,.22,0x222222);bx(m,0,.3,0,.36,.04,.12,0xff2222);bx(m,-.12,.34,.04,.03,.03,.3,0x2a6ad8);bx(m,.12,.34,-.04,.03,.03,.3,0xd8a020);m.position.set(B.x,B.y,B.z);scene.add(m);B.m=m;say('Bomb planted!',2.5);AU.tone(500,.4,.5,'square');}
 function defuse(){const B=MODE.bomb;if(!B||!B.planted)return;B.planted=false;MODE.hold=0;MODE.endRound(false,'Bomb defused!');}
-function fmt(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+('0'+t%60).slice(-2);}
+function fmt(t){if(MUT.endless&&MODE&&ENDLESS_OK.includes(MODE.id))return 'ENDLESS';t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+('0'+t%60).slice(-2);}
 function setupBot(b,diff,wave){
  const D=DIFFS[diff];b.acc=D.acc;b.react=D.react*(0.8+Math.random()*.5);b.diffDmg=D.dmg;b.maxhp=D.hp+(wave?wave*3:0);b.hp=b.maxhp;
  const g=botGuns(diff+(wave?Math.min(2,wave/4):0));b.w=[mkWeapon(g[0]),mkWeapon(g[1]),mkWeapon(g[2])];b.cur=0;setGunMesh(b);b.role=Math.random()<.4?1:0;b.brawl=Math.random()<.25;b.med=1;b.gad={id:botGadgetPick(),n:2};b.cash=0;b.pers=['rusher','hopper','camper','normal','hopper'][Math.floor(Math.random()*5)];b.chain=0;
